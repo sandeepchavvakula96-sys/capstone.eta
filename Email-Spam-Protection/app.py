@@ -5,67 +5,57 @@ import sqlite3
 from datetime import datetime
 from functools import wraps
 from urllib.parse import urlparse
-from io import BytesIO
 
 import joblib
 
 from flask import (
     Flask, render_template, request, redirect,
-    url_for, flash, send_file, abort
+    url_for, flash, make_response, abort
 )
-
 from flask_login import (
     LoginManager, UserMixin, login_user,
-    logout_user, login_required, current_user
+    login_required, logout_user, current_user
+)
+from werkzeug.security import (
+    generate_password_hash, check_password_hash
 )
 
-from werkzeug.security import generate_password_hash, check_password_hash
-
-from reportlab.lib.pagesizes import A4
-from reportlab.pdfgen import canvas
-
-
-# ==========================================
-# PROJECT PATHS
-# ==========================================
+# --------------------------------------------------
+# PATHS AND CONFIGURATION
+# --------------------------------------------------
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DB_DIR = os.path.join(BASE_DIR, "database")
+MODEL_DIR = os.path.join(BASE_DIR, "models")
 
-DB_PATH = os.path.join(BASE_DIR, "database", "spam_history.db")
-MODEL_PATH = os.path.join(BASE_DIR, "models", "spam_model.joblib")
-VECTORIZER_PATH = os.path.join(BASE_DIR, "models", "vectorizer.joblib")
+os.makedirs(DB_DIR, exist_ok=True)
+os.makedirs(MODEL_DIR, exist_ok=True)
 
-
-# ==========================================
-# FLASK CONFIGURATION
-# ==========================================
+DB_PATH = os.path.join(DB_DIR, "spam_history.db")
+MODEL_PATH = os.path.join(MODEL_DIR, "spam_model.joblib")
+VECTORIZER_PATH = os.path.join(MODEL_DIR, "vectorizer.joblib")
 
 app = Flask(__name__)
-
 app.config["SECRET_KEY"] = os.environ.get(
-    "SECRET_KEY", "local-development-key-change-before-deployment"
+    "SECRET_KEY", "change-this-development-secret"
 )
-
 app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 app.config["SESSION_COOKIE_SECURE"] = bool(os.environ.get("RENDER"))
 
-login_manager = LoginManager(app)
+login_manager = LoginManager()
+login_manager.init_app(app)
 login_manager.login_view = "login"
+login_manager.login_message = "Please sign in to continue."
 
-
-# ==========================================
+# --------------------------------------------------
 # DATABASE
-# ==========================================
+# --------------------------------------------------
 
 def db():
-    os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
-
-    conn = sqlite3.connect(DB_PATH)
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA foreign_keys = ON")
-
-    return conn
+    con = sqlite3.connect(DB_PATH)
+    con.row_factory = sqlite3.Row
+    return con
 
 
 def init_db():
@@ -93,20 +83,38 @@ def init_db():
                 suspicious_urls TEXT,
                 risk_level TEXT NOT NULL,
                 created_at TEXT NOT NULL,
+                sender_email TEXT,
+                email_link TEXT,
+                category TEXT,
                 FOREIGN KEY(user_id) REFERENCES users(id)
             )
         """)
+
+        # Migrate older databases without deleting existing scans.
+        columns = {
+            row["name"]
+            for row in con.execute("PRAGMA table_info(scans)").fetchall()
+        }
+
+        additions = {
+            "sender_email": "TEXT",
+            "email_link": "TEXT",
+            "category": "TEXT"
+        }
+
+        for name, definition in additions.items():
+            if name not in columns:
+                con.execute(
+                    f"ALTER TABLE scans ADD COLUMN {name} {definition}"
+                )
 
         admin = con.execute(
             "SELECT id FROM users WHERE username = ?",
             ("admin",)
         ).fetchone()
 
-        if not admin:
-            admin_password = os.environ.get(
-                "ADMIN_PASSWORD", "Admin@123"
-            )
-
+        if admin is None:
+            password = os.environ.get("ADMIN_PASSWORD", "Admin@123")
             con.execute("""
                 INSERT INTO users
                 (username, email, password_hash, role, created_at)
@@ -114,181 +122,199 @@ def init_db():
             """, (
                 "admin",
                 "admin@example.com",
-                generate_password_hash(admin_password),
+                generate_password_hash(password),
                 "admin",
                 datetime.now().isoformat(timespec="seconds")
             ))
 
 
-# ==========================================
+# --------------------------------------------------
 # USER MODEL
-# ==========================================
+# --------------------------------------------------
 
 class User(UserMixin):
 
-    def __init__(self, row):
-        self.id = str(row["id"])
-        self.username = row["username"]
-        self.email = row["email"]
-        self.role = row["role"]
-        self.is_admin = self.role == "admin"
+    def __init__(self, user_id, username, email, role):
+        self.id = user_id
+        self.username = username
+        self.email = email
+        self.role = role
+        self.is_admin = role == "admin"
 
 
 @login_manager.user_loader
 def load_user(user_id):
-
     with db() as con:
         row = con.execute(
             "SELECT * FROM users WHERE id = ?",
             (user_id,)
         ).fetchone()
 
-    return User(row) if row else None
+    if row:
+        return User(
+            row["id"],
+            row["username"],
+            row["email"],
+            row["role"]
+        )
+
+    return None
 
 
-# ==========================================
-# ADMIN ACCESS
-# ==========================================
+# --------------------------------------------------
+# MODEL LOADING
+# --------------------------------------------------
 
-def admin_required(fn):
+model = None
+vectorizer = None
 
-    @wraps(fn)
-    @login_required
-    def wrapper(*args, **kwargs):
-
-        if current_user.role != "admin":
-            abort(403)
-
-        return fn(*args, **kwargs)
-
-    return wrapper
-
-
-# ==========================================
-# MACHINE LEARNING MODEL
-# ==========================================
 
 def ensure_model():
+    global model, vectorizer
 
-    os.makedirs(os.path.dirname(MODEL_PATH), exist_ok=True)
-
-    try:
-        if os.path.exists(MODEL_PATH) and os.path.exists(VECTORIZER_PATH):
-
+    if os.path.exists(MODEL_PATH) and os.path.exists(VECTORIZER_PATH):
+        try:
             model = joblib.load(MODEL_PATH)
             vectorizer = joblib.load(VECTORIZER_PATH)
+            return
+        except Exception:
+            app.logger.exception("Could not load saved model.")
 
-            if hasattr(model, "predict") and hasattr(vectorizer, "transform"):
-                return model, vectorizer
+    try:
+        from train_model import train
+        train()
+
+        model = joblib.load(MODEL_PATH)
+        vectorizer = joblib.load(VECTORIZER_PATH)
 
     except Exception:
-        app.logger.exception("Could not load existing ML model")
-
-    from train_model import train
-
-    train()
-
-    if not os.path.exists(MODEL_PATH):
-        raise FileNotFoundError("Spam model file is missing.")
-
-    if not os.path.exists(VECTORIZER_PATH):
-        raise FileNotFoundError("Vectorizer file is missing.")
-
-    return (
-        joblib.load(MODEL_PATH),
-        joblib.load(VECTORIZER_PATH)
-    )
+        app.logger.exception("Model training/loading failed.")
+        raise RuntimeError(
+            "Spam model is unavailable. Check dataset/spam.csv "
+            "and train_model.py."
+        )
 
 
-# ==========================================
-# URL RISK DETECTION
-# ==========================================
+# --------------------------------------------------
+# URL SECURITY CHECKS
+# --------------------------------------------------
+
+URL_PATTERN = re.compile(
+    r"https?://[^\s<>\"']+|www\.[^\s<>\"']+",
+    re.IGNORECASE
+)
+
 
 def url_risk_check(text):
-
-    urls = re.findall(
-        r'https?://[^\s<>"\']+|www\.[^\s<>"\']+',
-        text,
-        flags=re.I
-    )
-
+    found_urls = URL_PATTERN.findall(text or "")
     suspicious = []
     reasons = []
 
     shorteners = {
-        "bit.ly", "tinyurl.com", "t.co",
-        "goo.gl", "is.gd", "ow.ly", "cutt.ly"
+        "bit.ly", "tinyurl.com", "t.co", "goo.gl",
+        "ow.ly", "is.gd", "cutt.ly"
     }
 
-    for raw in urls:
+    risky_words = [
+        "login", "verify", "account", "secure",
+        "password", "bank", "wallet", "update",
+        "payment", "confirm"
+    ]
 
-        candidate = raw.rstrip(".,!?;:)")
+    for raw_url in found_urls:
+        clean_url = raw_url.rstrip(".,;:!?)]}")
+        candidate = clean_url
 
-        try:
-            parsed = urlparse(
-                candidate if candidate.startswith(("http://", "https://"))
-                else "http://" + candidate
-            )
+        if candidate.lower().startswith("www."):
+            candidate = "https://" + candidate
 
-            host = (parsed.hostname or "").lower()
+        parsed = urlparse(candidate)
+        host = (parsed.hostname or "").lower()
 
-        except ValueError:
-            continue
+        flags = []
 
         if not host:
             continue
 
-        score = 0
-
         if host in shorteners:
-            score += 2
+            flags.append("URL uses a known link-shortening service.")
 
-        if re.match(r'^\d{1,3}(\.\d{1,3}){3}$', host):
-            score += 3
+        if host.startswith("xn--") or ".xn--" in host:
+            flags.append("URL uses an internationalized domain.")
 
-        if "xn--" in host:
-            score += 3
-
-        if len(host) > 35:
-            score += 1
+        if re.fullmatch(r"\d{1,3}(\.\d{1,3}){3}", host):
+            flags.append("URL uses an IP address instead of a domain.")
 
         if host.count("-") >= 3:
-            score += 1
+            flags.append("URL domain contains several hyphens.")
 
-        suspicious_words = [
-            "login", "verify", "account",
-            "secure", "update", "password"
-        ]
+        if len(host) > 45:
+            flags.append("URL has an unusually long domain.")
 
-        if any(word in parsed.path.lower() for word in suspicious_words):
-            score += 1
+        if any(word in parsed.path.lower() for word in risky_words):
+            flags.append("URL path contains a sensitive account-related word.")
 
-        if score >= 2:
-            suspicious.append(candidate)
-            reasons.append(f"{host}: unusual URL characteristics")
+        if flags:
+            suspicious.append(clean_url)
+            reasons.extend(flags)
 
-    return list(dict.fromkeys(suspicious)), reasons
+    return list(dict.fromkeys(suspicious)), list(dict.fromkeys(reasons))
 
 
-# ==========================================
+# --------------------------------------------------
+# SENDER CHECKS
+# --------------------------------------------------
+
+def check_sender(sender):
+    warnings = []
+
+    sender = (sender or "").strip().lower()
+
+    if not sender:
+        return warnings
+
+    pattern = r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"
+
+    if not re.fullmatch(pattern, sender):
+        warnings.append("Sender email address has an invalid format.")
+        return warnings
+
+    domain = sender.split("@")[-1]
+
+    if "xn--" in domain:
+        warnings.append("Sender uses an internationalized domain.")
+
+    if re.fullmatch(r"\d{1,3}(\.\d{1,3}){3}", domain):
+        warnings.append("Sender uses an IP address as its domain.")
+
+    if domain.count("-") >= 3:
+        warnings.append("Sender domain contains several hyphens.")
+
+    return warnings
+
+
+# --------------------------------------------------
 # EMAIL CLASSIFICATION
-# ==========================================
+# --------------------------------------------------
 
-def classify_email(content):
+def classify_email(text):
+    global model, vectorizer
 
-    model, vectorizer = ensure_model()
+    if model is None or vectorizer is None:
+        ensure_model()
 
-    matrix = vectorizer.transform([content])
+    transformed = vectorizer.transform([text])
+    prediction = str(model.predict(transformed)[0]).lower()
 
-    prediction = str(model.predict(matrix)[0]).lower()
+    confidence = 0.0
 
     if hasattr(model, "predict_proba"):
-        probabilities = model.predict_proba(matrix)[0]
+        probabilities = model.predict_proba(transformed)[0]
         confidence = float(max(probabilities)) * 100
-    else:
-        confidence = 0.0
 
-    suspicious, reasons = url_risk_check(content)
+    suspicious, url_reasons = url_risk_check(text)
+
+    reasons = list(url_reasons)
 
     if suspicious:
         risk = "High"
@@ -300,21 +326,73 @@ def classify_email(content):
     return prediction, confidence, suspicious, reasons, risk
 
 
-# ==========================================
+def classify_category(prediction, warnings, suspicious_urls, text):
+    lower_text = (text or "").lower()
+
+    phishing_words = [
+        "verify your account",
+        "confirm your password",
+        "share your otp",
+        "account suspended",
+        "login immediately",
+        "update your banking details"
+    ]
+
+    scam_words = [
+        "you won a prize",
+        "claim your reward",
+        "lottery winner",
+        "pay processing fee",
+        "guaranteed money",
+        "free gift"
+    ]
+
+    if suspicious_urls or warnings or any(
+        word in lower_text for word in phishing_words
+    ):
+        return "Phishing"
+
+    if any(word in lower_text for word in scam_words):
+        return "Scam"
+
+    if prediction == "spam":
+        return "Spam"
+
+    return "Safe"
+
+
+# --------------------------------------------------
+# ADMIN DECORATOR
+# --------------------------------------------------
+
+def admin_required(function):
+    @wraps(function)
+    @login_required
+    def wrapper(*args, **kwargs):
+        if current_user.role != "admin":
+            abort(403)
+        return function(*args, **kwargs)
+    return wrapper
+
+
+# --------------------------------------------------
 # HOME
-# ==========================================
+# --------------------------------------------------
 
 @app.route("/")
 def home():
     return render_template("index.html")
 
 
-# ==========================================
+# --------------------------------------------------
 # REGISTER
-# ==========================================
+# --------------------------------------------------
 
 @app.route("/register", methods=["GET", "POST"])
 def register():
+
+    if current_user.is_authenticated:
+        return redirect(url_for("dashboard"))
 
     if request.method == "POST":
 
@@ -322,88 +400,88 @@ def register():
         email = request.form.get("email", "").strip().lower()
         password = request.form.get("password", "")
 
-        if len(username) < 3 or len(password) < 8 or "@" not in email:
+        if not username or not email or not password:
+            flash("Please complete all fields.", "error")
 
-            flash(
-                "Enter a valid username, email and password of at least 8 characters.",
-                "error"
-            )
+        elif len(password) < 8:
+            flash("Password must contain at least 8 characters.", "error")
 
-            return render_template("register.html")
+        else:
+            try:
+                with db() as con:
+                    con.execute("""
+                        INSERT INTO users
+                        (username, email, password_hash, role, created_at)
+                        VALUES (?, ?, ?, ?, ?)
+                    """, (
+                        username,
+                        email,
+                        generate_password_hash(password),
+                        "user",
+                        datetime.now().isoformat(timespec="seconds")
+                    ))
 
-        try:
-            with db() as con:
-                con.execute("""
-                    INSERT INTO users
-                    (username, email, password_hash, role, created_at)
-                    VALUES (?, ?, ?, ?, ?)
-                """, (
-                    username,
-                    email,
-                    generate_password_hash(password),
-                    "user",
-                    datetime.now().isoformat(timespec="seconds")
-                ))
+                flash("Account created. Please sign in.", "success")
+                return redirect(url_for("login"))
 
-            flash("Account created successfully. Please sign in.", "success")
-            return redirect(url_for("login"))
-
-        except sqlite3.IntegrityError:
-            flash("Username or email already registered.", "error")
+            except sqlite3.IntegrityError:
+                flash("Username or email already exists.", "error")
 
     return render_template("register.html")
 
 
-# ==========================================
+# --------------------------------------------------
 # LOGIN
-# ==========================================
+# --------------------------------------------------
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
 
+    if current_user.is_authenticated:
+        return redirect(url_for("dashboard"))
+
     if request.method == "POST":
 
-        identity = request.form.get("identity", "").strip().lower()
+        identity = request.form.get("identity", "").strip()
         password = request.form.get("password", "")
 
         with db() as con:
-            row = con.execute("""
+            user = con.execute("""
                 SELECT * FROM users
-                WHERE lower(username) = ? OR lower(email) = ?
-            """, (identity, identity)).fetchone()
+                WHERE username = ? OR email = ?
+            """, (identity, identity.lower())).fetchone()
 
-        if row and check_password_hash(row["password_hash"], password):
+        if user and check_password_hash(user["password_hash"], password):
 
-            login_user(User(row))
-
-            if row["role"] == "admin":
-                return redirect(url_for("admin_dashboard"))
+            login_user(User(
+                user["id"],
+                user["username"],
+                user["email"],
+                user["role"]
+            ))
 
             return redirect(url_for("dashboard"))
 
-        flash("Incorrect username/email or password.", "error")
+        flash("Invalid username/email or password.", "error")
 
     return render_template("login.html")
 
 
-# ==========================================
+# --------------------------------------------------
 # LOGOUT
-# ==========================================
+# --------------------------------------------------
 
 @app.route("/logout")
 @login_required
 def logout():
-
     logout_user()
-
-    flash("You have been signed out.", "success")
-
-    return redirect(url_for("home"))
+    flash("You have been logged out.", "success")
+    return redirect(url_for("login"))
 
 
-# ==========================================
-# USER DASHBOARD
-# ==========================================
+# --------------------------------------------------
+# DASHBOARD
+# --------------------------------------------------
 
 @app.route("/dashboard")
 @login_required
@@ -411,67 +489,79 @@ def dashboard():
 
     with db() as con:
 
-        rows = con.execute("""
-            SELECT * FROM scans
-            WHERE user_id = ?
-            ORDER BY id DESC LIMIT 8
-        """, (current_user.id,)).fetchall()
-
         stats = con.execute("""
             SELECT
-                COUNT(*) total,
-                SUM(CASE WHEN prediction = 'spam' THEN 1 ELSE 0 END) spam,
-                SUM(CASE WHEN prediction = 'ham' THEN 1 ELSE 0 END) safe
+                COUNT(*) AS total,
+                SUM(CASE WHEN prediction = 'spam' THEN 1 ELSE 0 END) AS spam,
+                SUM(CASE WHEN prediction != 'spam' THEN 1 ELSE 0 END) AS safe
             FROM scans
             WHERE user_id = ?
         """, (current_user.id,)).fetchone()
 
-        trend = con.execute("""
-            SELECT substr(created_at, 1, 10) day, COUNT(*) count
+        rows = con.execute("""
+            SELECT *
             FROM scans
             WHERE user_id = ?
-            GROUP BY day
-            ORDER BY day DESC LIMIT 7
+            ORDER BY id DESC
+            LIMIT 10
         """, (current_user.id,)).fetchall()
 
     return render_template(
         "dashboard.html",
-        rows=rows,
         stats=stats,
-        trend=list(reversed(trend))
+        rows=rows
     )
 
 
-# ==========================================
-# EMAIL DETECTION - FIXED
-# ==========================================
+# --------------------------------------------------
+# COMPLETE EMAIL SCANNER
+# --------------------------------------------------
 
 @app.route("/detect", methods=["GET", "POST"])
 @login_required
 def detect():
 
     result = None
-    email_content = ""
+
+    sender_email = ""
     subject = ""
+    email_content = ""
+    email_link = ""
 
     if request.method == "POST":
 
-        subject = request.form.get("subject", "").strip()[:200]
+        sender_email = request.form.get(
+            "sender_email", ""
+        ).strip()[:254]
 
-        # IMPORTANT: HTML textarea must use name="content"
-        email_content = request.form.get("content", "").strip()
+        subject = request.form.get(
+            "subject", ""
+        ).strip()[:200]
+
+        email_content = request.form.get(
+            "content", ""
+        ).strip()
+
+        email_link = request.form.get(
+            "email_link", ""
+        ).strip()[:2000]
 
         if not email_content:
-
-            flash("Please enter an email message.", "error")
+            flash("Please enter the email message.", "error")
 
         elif len(email_content) > 20000:
-
-            flash("Email must be under 20,000 characters.", "error")
+            flash("Email message must be under 20,000 characters.", "error")
 
         else:
-
             try:
+                sender_warnings = check_sender(sender_email)
+
+                full_text = (
+                    "Sender: " + sender_email +
+                    "\nSubject: " + subject +
+                    "\nMessage: " + email_content +
+                    "\nLink: " + email_link
+                )
 
                 (
                     prediction,
@@ -479,17 +569,46 @@ def detect():
                     suspicious,
                     reasons,
                     risk
-                ) = classify_email(email_content)
+                ) = classify_email(full_text)
+
+                extra_urls, extra_reasons = url_risk_check(email_link)
+
+                suspicious = list(dict.fromkeys(
+                    suspicious + extra_urls
+                ))
+
+                warnings = list(dict.fromkeys(
+                    sender_warnings + reasons + extra_reasons
+                ))
+
+                category = classify_category(
+                    prediction,
+                    warnings,
+                    suspicious,
+                    full_text
+                )
+
+                if category in ("Phishing", "Scam"):
+                    risk = "High"
+                elif category == "Spam" and risk == "Low":
+                    risk = "Medium"
 
                 with db() as con:
-
                     con.execute("""
                         INSERT INTO scans (
-                            user_id, subject, content, prediction,
-                            confidence, suspicious_urls, risk_level,
-                            created_at
+                            user_id,
+                            subject,
+                            content,
+                            prediction,
+                            confidence,
+                            suspicious_urls,
+                            risk_level,
+                            created_at,
+                            sender_email,
+                            email_link,
+                            category
                         )
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """, (
                         current_user.id,
                         subject,
@@ -498,46 +617,50 @@ def detect():
                         confidence,
                         "\n".join(suspicious),
                         risk,
-                        datetime.now().isoformat(timespec="seconds")
+                        datetime.now().isoformat(timespec="seconds"),
+                        sender_email,
+                        email_link,
+                        category
                     ))
 
                 result = {
                     "prediction": prediction,
+                    "category": category,
                     "confidence": round(confidence, 1),
                     "suspicious": suspicious,
-                    "reasons": reasons,
+                    "warnings": warnings,
                     "risk": risk
                 }
 
             except Exception:
-
                 app.logger.exception("Email detection failed")
-
                 flash(
-                    "Analysis failed. Please check your model and dataset.",
+                    "Analysis failed. Check the model and dataset.",
                     "error"
                 )
 
     return render_template(
         "detect.html",
         result=result,
+        sender_email=sender_email,
+        subject=subject,
         email_content=email_content,
-        subject=subject
+        email_link=email_link
     )
 
 
-# ==========================================
-# SCAN HISTORY
-# ==========================================
+# --------------------------------------------------
+# HISTORY
+# --------------------------------------------------
 
 @app.route("/history")
 @login_required
 def history():
 
     with db() as con:
-
         rows = con.execute("""
-            SELECT * FROM scans
+            SELECT *
+            FROM scans
             WHERE user_id = ?
             ORDER BY id DESC
         """, (current_user.id,)).fetchall()
@@ -545,113 +668,108 @@ def history():
     return render_template("history.html", rows=rows)
 
 
-# ==========================================
+# --------------------------------------------------
 # PDF REPORT
-# ==========================================
+# --------------------------------------------------
 
 @app.route("/report.pdf")
 @login_required
 def report_pdf():
 
+    from io import BytesIO
+    from reportlab.lib.pagesizes import A4
+    from reportlab.pdfgen import canvas
+
     with db() as con:
         rows = con.execute("""
-            SELECT * FROM scans
+            SELECT *
+            FROM scans
             WHERE user_id = ?
             ORDER BY id DESC
         """, (current_user.id,)).fetchall()
 
-    buff = BytesIO()
-
-    pdf = canvas.Canvas(buff, pagesize=A4)
+    buffer = BytesIO()
+    pdf = canvas.Canvas(buffer, pagesize=A4)
 
     width, height = A4
-    y = height - 55
+    y = height - 50
 
-    pdf.setTitle("Email Security Scan Report")
+    pdf.setTitle("MailGuard AI Scan Report")
     pdf.setFont("Helvetica-Bold", 18)
-    pdf.drawString(45, y, "Email Spam Protection - Scan Report")
+    pdf.drawString(40, y, "MailGuard AI - Scan Report")
 
-    y -= 28
+    y -= 35
+    pdf.setFont("Helvetica", 10)
 
-    pdf.setFont("Helvetica", 9)
-    pdf.drawString(
-        45, y,
-        f"Generated: {datetime.now().strftime('%Y-%m-%d %H:%M')}"
-    )
+    for scan in rows:
 
-    y -= 30
+        lines = [
+            "Scan ID: " + str(scan["id"]),
+            "Sender: " + str(scan["sender_email"] or "Not provided"),
+            "Subject: " + str(scan["subject"] or "No subject"),
+            "Category: " + str(scan["category"] or scan["prediction"]),
+            "Prediction: " + str(scan["prediction"]),
+            "Risk: " + str(scan["risk_level"]),
+            "Date: " + str(scan["created_at"]),
+            "Message: " + str(scan["content"])[:300],
+            "-" * 65
+        ]
 
-    for row in rows:
+        for line in lines:
+            if y < 55:
+                pdf.showPage()
+                pdf.setFont("Helvetica", 10)
+                y = height - 50
 
-        if y < 85:
-            pdf.showPage()
-            y = height - 55
-
-        line = (
-            f"#{row['id']} | {row['created_at'][:16]} | "
-            f"{row['prediction'].upper()} | {row['risk_level']} risk | "
-            f"{row['confidence']:.1f}%"
-        )
-
-        pdf.drawString(45, y, line[:115])
-        y -= 16
-
-        subject = (row["subject"] or "No subject").replace("\n", " ")
-        pdf.drawString(55, y, ("Subject: " + subject)[:110])
-
-        y -= 22
-
-    if not rows:
-        pdf.drawString(45, y, "No scans have been recorded yet.")
+            pdf.drawString(40, y, line[:110])
+            y -= 15
 
     pdf.save()
-    buff.seek(0)
+    buffer.seek(0)
 
-    return send_file(
-        buff,
-        mimetype="application/pdf",
-        as_attachment=True,
-        download_name="email-security-report.pdf"
+    response = make_response(buffer.getvalue())
+    response.headers["Content-Type"] = "application/pdf"
+    response.headers["Content-Disposition"] = (
+        "attachment; filename=mailguard-report.pdf"
     )
 
+    return response
 
-# ==========================================
+
+# --------------------------------------------------
 # ADMIN DASHBOARD
-# ==========================================
+# --------------------------------------------------
 
 @app.route("/admin")
 @admin_required
-def admin_dashboard():
+def admin():
 
     with db() as con:
 
-        user_count = con.execute("""
-            SELECT COUNT(*) n FROM users WHERE role = 'user'
-        """).fetchone()["n"]
+        user_count = con.execute(
+            "SELECT COUNT(*) FROM users"
+        ).fetchone()[0]
 
-        scan_count = con.execute("""
-            SELECT COUNT(*) n FROM scans
-        """).fetchone()["n"]
+        scan_count = con.execute(
+            "SELECT COUNT(*) FROM scans"
+        ).fetchone()[0]
 
-        spam_count = con.execute("""
-            SELECT COUNT(*) n FROM scans WHERE prediction = 'spam'
-        """).fetchone()["n"]
+        spam_count = con.execute(
+            "SELECT COUNT(*) FROM scans WHERE prediction = 'spam'"
+        ).fetchone()[0]
 
         users = con.execute("""
-            SELECT u.id, u.username, u.email, u.created_at,
-                   COUNT(s.id) scans
-            FROM users u
-            LEFT JOIN scans s ON u.id = s.user_id
-            WHERE u.role = 'user'
-            GROUP BY u.id
-            ORDER BY u.id DESC LIMIT 20
+            SELECT id, username, email, role, created_at
+            FROM users
+            ORDER BY id DESC
         """).fetchall()
 
         recent = con.execute("""
-            SELECT s.*, u.username
-            FROM scans s
-            JOIN users u ON u.id = s.user_id
-            ORDER BY s.id DESC LIMIT 12
+            SELECT scans.*, users.username
+            FROM scans
+            JOIN users ON users.id = scans.user_id
+            ORDER BY scans.id DESC
+            LIMIT 20
         """).fetchall()
 
     return render_template(
@@ -664,16 +782,16 @@ def admin_dashboard():
     )
 
 
-# ==========================================
+# --------------------------------------------------
 # ERROR HANDLERS
-# ==========================================
+# --------------------------------------------------
 
 @app.errorhandler(403)
 def forbidden(error):
     return render_template(
         "error.html",
         code=403,
-        message="Admin access is required."
+        message="You do not have permission to access this page."
     ), 403
 
 
@@ -687,7 +805,7 @@ def not_found(error):
 
 
 @app.errorhandler(500)
-def internal_error(error):
+def server_error(error):
     app.logger.exception("Internal server error")
     return render_template(
         "error.html",
@@ -696,16 +814,12 @@ def internal_error(error):
     ), 500
 
 
-# ==========================================
+# --------------------------------------------------
 # START APPLICATION
-# ==========================================
+# --------------------------------------------------
 
 init_db()
 
-
 if __name__ == "__main__":
-    app.run(
-        host="0.0.0.0",
-        port=int(os.environ.get("PORT", 5000)),
-        debug=False
-    )
+    port = int(os.environ.get("PORT", 5000))
+    app.run(host="0.0.0.0", port=port, debug=False)

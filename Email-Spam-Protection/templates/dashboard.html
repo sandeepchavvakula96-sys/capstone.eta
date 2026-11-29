@@ -1,12 +1,14 @@
 
 {% extends "base.html" %}
+
 {% block title %}Dashboard | MailGuard AI{% endblock %}
 
 {% block content %}
+
 <div class="container">
 
     <div class="page-head">
-        <p class="eyebrow">OVERVIEW</p>
+        <p class="eyebrow">MAILGUARD AI OVERVIEW</p>
         <h1>My Dashboard</h1>
         <p>Welcome, {{ current_user.username }}. Here is your email security activity.</p>
     </div>
@@ -16,31 +18,39 @@
         <div class="stat panel">
             <h3>Total Scans</h3>
             <h1>{{ stats["total"] or 0 }}</h1>
+            <p>Emails analyzed</p>
         </div>
 
         <div class="stat panel">
-            <h3>Spam Emails</h3>
+            <h3>Spam Detected</h3>
             <h1>{{ stats["spam"] or 0 }}</h1>
+            <p>Predicted as spam</p>
         </div>
 
         <div class="stat panel">
-            <h3>Safe Emails</h3>
+            <h3>Not Classified as Spam</h3>
             <h1>{{ stats["safe"] or 0 }}</h1>
+            <p>Not predicted as spam</p>
         </div>
 
     </div>
 
-    <div class="panel" style="padding:25px;margin-top:25px;">
+    <div class="panel" style="padding:25px;margin-top:30px;">
+
         <h2>Recent Email Scans</h2>
+        <p>Your latest email analysis records.</p>
 
         {% if rows %}
-        <div class="table-wrap">
-            <table>
+
+        <div style="overflow-x:auto;">
+
+            <table style="width:100%;border-collapse:collapse;">
+
                 <thead>
                     <tr>
-                        <th>ID</th>
+                        <th>Sender</th>
                         <th>Subject</th>
-                        <th>Prediction</th>
+                        <th>Category</th>
                         <th>Risk</th>
                         <th>Confidence</th>
                         <th>Date</th>
@@ -48,43 +58,50 @@
                 </thead>
 
                 <tbody>
+
                     {% for scan in rows %}
+
                     <tr>
-                        <td>#{{ scan["id"] }}</td>
-                        <td>{{ scan["subject"] or "No Subject" }}</td>
-                        <td>{{ scan["prediction"]|upper }}</td>
+                        <td>{{ scan["sender_email"] or "Not provided" }}</td>
+                        <td>{{ scan["subject"] or "No subject" }}</td>
+                        <td>{{ scan["category"] or scan["prediction"]|upper }}</td>
                         <td>{{ scan["risk_level"] }}</td>
                         <td>{{ "%.1f"|format(scan["confidence"]) }}%</td>
                         <td>{{ scan["created_at"][:16] }}</td>
                     </tr>
+
                     {% endfor %}
+
                 </tbody>
+
             </table>
+
         </div>
+
         {% else %}
-            <p>No email scans yet. Start your first analysis.</p>
+
+        <p>No email scans available yet. Start by analyzing an email.</p>
+
         {% endif %}
 
-        <a href="{{ url_for('detect') }}" class="btn primary">
-            Scan New Email
-        </a>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:25px;">
 
-        <a href="{{ url_for('history') }}" class="btn ghost">
-            View All History
-        </a>
-    </div>
+            <a href="{{ url_for('detect') }}" class="btn primary">
+                + Scan New Email
+            </a>
 
-    <div class="panel" style="padding:25px;margin-top:25px;">
-        <h2>Recent Scan Activity</h2>
+            <a href="{{ url_for('history') }}" class="btn ghost">
+                View All History
+            </a>
 
-        {% if trend %}
-            {% for item in trend %}
-                <p>{{ item["day"] }} — {{ item["count"] }} scans</p>
-            {% endfor %}
-        {% else %}
-            <p>No activity available.</p>
-        {% endif %}
+            <a href="{{ url_for('report_pdf') }}" class="btn ghost">
+                Download PDF Report
+            </a>
+
+        </div>
+
     </div>
 
 </div>
+
 {% endblock %}

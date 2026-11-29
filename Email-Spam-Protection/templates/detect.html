@@ -5,50 +5,70 @@
 
 {% block content %}
 
-<div class="container" style="max-width:950px;margin:40px auto;">
+<div class="container" style="max-width:1000px;margin:40px auto;">
 
     <div class="page-head">
-        <p class="eyebrow">AI-POWERED EMAIL ANALYSIS</p>
-        <h1>Email Security Scanner 🛡️</h1>
-        <p>Analyze your email to identify spam and suspicious messages.</p>
+        <p class="eyebrow">MAILGUARD AI SECURITY CENTER</p>
+        <h1>Complete Email Scanner</h1>
+        <p>Analyze the sender, subject, message and link in one scan.</p>
     </div>
 
     <div class="panel" style="padding:30px;margin-top:25px;">
 
-        <h2>Enter Email Details</h2>
-
         <form method="POST" action="{{ url_for('detect') }}">
 
-            <label for="subject">
-                <strong>Email Subject (Optional)</strong>
-            </label>
+            <div style="margin-bottom:24px;">
+                <label for="sender_email"><strong>1. Sender Email Address</strong></label>
+                <input
+                    type="email"
+                    id="sender_email"
+                    name="sender_email"
+                    value="{{ sender_email }}"
+                    placeholder="example@gmail.com"
+                    maxlength="254"
+                    style="width:100%;box-sizing:border-box;padding:15px;margin-top:10px;"
+                >
+            </div>
 
-            <input
-                type="text"
-                id="subject"
-                name="subject"
-                placeholder="Enter email subject"
-                value="{{ subject|default('') }}"
-                style="display:block;width:100%;box-sizing:border-box;padding:15px;margin:12px 0 25px;border-radius:10px;"
-            >
+            <div style="margin-bottom:24px;">
+                <label for="subject"><strong>2. Email Subject</strong></label>
+                <input
+                    type="text"
+                    id="subject"
+                    name="subject"
+                    value="{{ subject }}"
+                    placeholder="Enter the email subject"
+                    maxlength="200"
+                    style="width:100%;box-sizing:border-box;padding:15px;margin-top:10px;"
+                >
+            </div>
 
-            <label for="content">
-                <strong>📩 Email Message</strong>
-            </label>
+            <div style="margin-bottom:24px;">
+                <label for="content"><strong>3. Email Message</strong></label>
+                <textarea
+                    id="content"
+                    name="content"
+                    rows="10"
+                    maxlength="20000"
+                    required
+                    placeholder="Paste the complete email message here..."
+                    style="width:100%;box-sizing:border-box;padding:18px;margin-top:10px;min-height:220px;"
+                >{{ email_content }}</textarea>
 
-            <textarea
-                id="content"
-                name="content"
-                rows="12"
-                maxlength="20000"
-                required
-                placeholder="Paste or type your complete email message here..."
-                style="display:block;width:100%;box-sizing:border-box;min-height:250px;padding:18px;margin:12px 0;background:#111827;color:white;border:2px solid #6366f1;border-radius:12px;font-size:16px;resize:vertical;"
-            >{{ email_content|default('') }}</textarea>
+                <small id="char-count">0 / 20000 characters</small>
+            </div>
 
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap;margin:10px 0 20px;">
-                <span id="char-count" class="muted">0 / 20000 characters</span>
-                <span class="muted">Maximum 20,000 characters</span>
+            <div style="margin-bottom:24px;">
+                <label for="email_link"><strong>4. Email Link (Optional)</strong></label>
+                <input
+                    type="url"
+                    id="email_link"
+                    name="email_link"
+                    value="{{ email_link }}"
+                    placeholder="https://example.com"
+                    maxlength="2000"
+                    style="width:100%;box-sizing:border-box;padding:15px;margin-top:10px;"
+                >
             </div>
 
             <button
@@ -56,7 +76,7 @@
                 class="btn primary"
                 style="padding:15px 28px;cursor:pointer;"
             >
-                🔍 Analyze Email
+                🔍 Analyze Complete Email
             </button>
 
         </form>
@@ -65,77 +85,73 @@
 
     {% if result %}
 
-    <div class="panel" style="padding:30px;margin-top:25px;">
+    <div class="panel" style="padding:30px;margin-top:30px;">
 
-        <h2>Analysis Result</h2>
+        <p class="eyebrow">ANALYSIS COMPLETED</p>
+        <h2>Email Security Report</h2>
 
-        {% if result.prediction == "spam" %}
-            <h1 style="color:#ef4444;">⚠️ SPAM DETECTED</h1>
-            <p>This message was classified as spam by the model.</p>
-        {% else %}
-            <h1 style="color:#22c55e;">✅ SAFE / HAM</h1>
-            <p>This message was classified as safe by the model.</p>
-        {% endif %}
+        <h1>{{ result.category|upper }}</h1>
+
+        <p><strong>ML Prediction:</strong> {{ result.prediction|upper }}</p>
+        <p><strong>Risk Level:</strong> {{ result.risk }}</p>
+        <p><strong>Model Confidence:</strong> {{ result.confidence }}%</p>
 
         <hr>
 
-        <p><strong>Confidence:</strong> {{ result.confidence }}%</p>
-        <p><strong>Risk Level:</strong> {{ result.risk }}</p>
+        <h3>Sender Email</h3>
+        <p>{{ sender_email or "Not provided" }}</p>
 
-        {% if result.suspicious %}
-            <h3>Suspicious URLs</h3>
+        <h3>Subject</h3>
+        <p>{{ subject or "Not provided" }}</p>
 
-            {% for url in result.suspicious %}
-                <p>{{ url }}</p>
+        <h3>Security Warnings</h3>
+
+        {% if result.warnings %}
+            {% for warning in result.warnings %}
+                <p>⚠️ {{ warning }}</p>
             {% endfor %}
         {% else %}
-            <p>No suspicious URLs were identified by the URL checks.</p>
+            <p>No sender or URL rule warnings detected.</p>
         {% endif %}
 
-        {% if result.reasons %}
-            <h3>Security Warnings</h3>
+        <h3>Suspicious URLs</h3>
 
-            {% for reason in result.reasons %}
-                <p>{{ reason }}</p>
+        {% if result.suspicious %}
+            {% for url in result.suspicious %}
+                <p style="overflow-wrap:anywhere;">{{ url }}</p>
             {% endfor %}
+        {% else %}
+            <p>No suspicious URLs detected by the URL checks.</p>
         {% endif %}
+
+        <p class="muted">
+            This is an automated estimate, not a guarantee that an email is
+            genuine or safe. Do not open unexpected links or share passwords
+            and OTPs.
+        </p>
+
+        <a href="{{ url_for('history') }}" class="btn primary">
+            View Saved History
+        </a>
 
     </div>
 
     {% endif %}
 
-    <div class="panel" style="padding:22px;margin-top:25px;">
-        <h3>How it works</h3>
-        <p>1. Enter or paste an email message.</p>
-        <p>2. Click Analyze Email.</p>
-        <p>3. The machine learning model checks the message.</p>
-        <p>4. View the classification and risk information.</p>
-
-        <p class="muted">
-            Do not paste passwords, banking details or other private information.
-        </p>
-    </div>
-
 </div>
 
 <script>
 document.addEventListener("DOMContentLoaded", function () {
-
-    const emailBox = document.getElementById("content");
+    const message = document.getElementById("content");
     const counter = document.getElementById("char-count");
 
-    if (emailBox && counter) {
-
-        function updateCounter() {
-            counter.textContent =
-                emailBox.value.length + " / 20000 characters";
-        }
-
-        emailBox.addEventListener("input", updateCounter);
-
-        updateCounter();
+    function updateCounter() {
+        counter.textContent =
+            message.value.length + " / 20000 characters";
     }
 
+    message.addEventListener("input", updateCounter);
+    updateCounter();
 });
 </script>
 

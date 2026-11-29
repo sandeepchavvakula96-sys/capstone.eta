@@ -1,72 +1,83 @@
 
 {% extends "base.html" %}
+
 {% block title %}Scan History | MailGuard AI{% endblock %}
 
 {% block content %}
+
 <div class="container">
 
     <div class="page-head">
-        <p class="eyebrow">YOUR RECORDS</p>
+        <p class="eyebrow">YOUR SAVED EMAIL REPORTS</p>
         <h1>Email Scan History</h1>
-        <p>All email messages analyzed using your account.</p>
+        <p>All your previously analyzed emails in one place.</p>
     </div>
 
-    <div class="panel" style="padding:25px;margin-top:25px;">
+    {% if rows %}
 
-        {% if rows %}
+        {% for scan in rows %}
 
-        <div class="table-wrap">
-            <table>
-                <thead>
-                    <tr>
-                        <th>Scan ID</th>
-                        <th>Subject</th>
-                        <th>Email Content</th>
-                        <th>Result</th>
-                        <th>Confidence</th>
-                        <th>Risk</th>
-                        <th>Date</th>
-                    </tr>
-                </thead>
+        <div class="panel" style="padding:25px;margin:22px 0;">
 
-                <tbody>
-                    {% for scan in rows %}
-                    <tr>
-                        <td>#{{ scan["id"] }}</td>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+                <h2>Scan #{{ scan["id"] }}</h2>
+                <strong>{{ scan["category"] or scan["prediction"]|upper }}</strong>
+            </div>
 
-                        <td>{{ scan["subject"] or "No Subject" }}</td>
+            <hr>
 
-                        <td>
-                            {{ scan["content"][:100] }}
-                            {% if scan["content"]|length > 100 %}...{% endif %}
-                        </td>
+            <p><strong>Sender Email:</strong></p>
+            <p>{{ scan["sender_email"] or "Not provided" }}</p>
 
-                        <td>{{ scan["prediction"]|upper }}</td>
+            <p><strong>Email Subject:</strong></p>
+            <p>{{ scan["subject"] or "No subject" }}</p>
 
-                        <td>{{ "%.1f"|format(scan["confidence"]) }}%</td>
+            <p><strong>Email Message:</strong></p>
 
-                        <td>{{ scan["risk_level"] }}</td>
+            <div style="padding:15px;border-radius:10px;white-space:pre-wrap;overflow-wrap:anywhere;">
+                {{ scan["content"] }}
+            </div>
 
-                        <td>{{ scan["created_at"][:16] }}</td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+            <p><strong>Email Link:</strong></p>
+            <p style="overflow-wrap:anywhere;">
+                {{ scan["email_link"] or "No link provided" }}
+            </p>
+
+            <hr>
+
+            <p><strong>ML Prediction:</strong> {{ scan["prediction"]|upper }}</p>
+
+            <p>
+                <strong>Confidence:</strong>
+                {{ "%.1f"|format(scan["confidence"]) }}%
+            </p>
+
+            <p><strong>Risk Level:</strong> {{ scan["risk_level"] }}</p>
+
+            <p><strong>Date:</strong> {{ scan["created_at"][:16] }}</p>
+
+            {% if scan["suspicious_urls"] %}
+                <p><strong>Suspicious URLs:</strong></p>
+                <p style="overflow-wrap:anywhere;">{{ scan["suspicious_urls"] }}</p>
+            {% endif %}
+
         </div>
 
-        {% else %}
+        {% endfor %}
+
+    {% else %}
+
+        <div class="panel" style="padding:35px;text-align:center;">
             <h2>No Scan History</h2>
-            <p>Your analyzed emails will appear here.</p>
-        {% endif %}
+            <p>You have not analyzed any emails yet.</p>
 
-        <a href="{{ url_for('detect') }}" class="btn primary">
-            Analyze New Email
-        </a>
+            <a href="{{ url_for('detect') }}" class="btn primary">
+                Start Email Scan
+            </a>
+        </div>
 
-        <a href="{{ url_for('report_pdf') }}" class="btn ghost">
-            Download PDF Report
-        </a>
+    {% endif %}
 
-    </div>
 </div>
+
 {% endblock %}

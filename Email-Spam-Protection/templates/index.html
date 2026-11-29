@@ -1,20 +1,39 @@
+
 {% extends "base.html" %}
+
 {% block title %}MailGuard AI | Smart Email Protection{% endblock %}
+
 {% block content %}
+
 <section class="home-hero">
   <div class="hero-copy home-hero-copy">
-    <span class="home-eyebrow"><span class="eyebrow-pulse"></span> AI-POWERED EMAIL SECURITY</span>
+    <span class="home-eyebrow">
+      <span class="eyebrow-pulse"></span>
+      AI-POWERED EMAIL SECURITY
+    </span>
+
     <h1>Stay ahead of<br><span>spam & phishing.</span></h1>
-    <p class="home-lead">A smarter way to inspect suspicious messages. MailGuard AI combines machine-learning text classification with URL warning signals in one simple workspace.</p>
+
+    <p class="home-lead">
+      A smarter way to inspect suspicious messages. MailGuard AI combines
+      machine-learning text classification with URL warning signals in one
+      simple workspace.
+    </p>
+
     <div class="actions home-actions">
       {% if current_user.is_authenticated %}
-        <a class="btn primary home-primary" href="{{ url_for('dashboard') }}">Open dashboard <span>→</span></a>
+        <a class="btn primary home-primary" href="{{ url_for('dashboard') }}">
+          Open dashboard →
+        </a>
         <a class="btn ghost" href="{{ url_for('detect') }}">Scan an email</a>
       {% else %}
-        <a class="btn primary home-primary" href="{{ url_for('register') }}">Get started <span>→</span></a>
+        <a class="btn primary home-primary" href="{{ url_for('register') }}">
+          Get started →
+        </a>
         <a class="btn ghost home-ghost" href="{{ url_for('login') }}">Sign in</a>
       {% endif %}
     </div>
+
     <div class="home-trust">
       <span><b>✓</b> NLP classification</span>
       <span><b>✓</b> URL risk signals</span>
@@ -22,25 +41,59 @@
     </div>
   </div>
 
-  <div class="home-visual" aria-label="Illustration of the MailGuard email security dashboard">
-    <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
+  <div class="home-visual">
+    <div class="orbit orbit-one"></div>
+    <div class="orbit orbit-two"></div>
+
     <div class="home-security-card">
-      <div class="security-card-top"><span class="window-dots"><i></i><i></i><i></i></span><span>MAILGUARD / LIVE CHECK</span><span class="top-lock">⌑</span></div>
+      <div class="security-card-top">
+        <span class="window-dots"><i></i><i></i><i></i></span>
+        <span>MAILGUARD / LIVE CHECK</span>
+        <span class="top-lock">⌑</span>
+      </div>
+
       <div class="security-emblem"><span>✦</span><i></i></div>
+
       <div class="security-card-title">Your inbox, under watch.</div>
-      <p class="security-card-subtitle">A quick look at the protection tools in your workspace.</p>
-      <div class="security-status-row"><span class="status-light"></span><span>Detection engine ready</span><b>READY</b></div>
-      <div class="security-feature-row"><span class="mini-feature-icon">✉</span><div><strong>Spam classifier</strong><small>TF-IDF + Naive Bayes</small></div><span class="feature-check">✓</span></div>
-      <div class="security-feature-row"><span class="mini-feature-icon purple">⌁</span><div><strong>URL risk signals</strong><small>Suspicious pattern checks</small></div><span class="feature-check">✓</span></div>
-      <div class="security-feature-row"><span class="mini-feature-icon green">▤</span><div><strong>Scan history</strong><small>Reports and recent activity</small></div><span class="feature-check">✓</span></div>
-      <div class="card-bottom-note"><span>●</span> Analysis stays in your MailGuard workspace</div>
+      <p class="security-card-subtitle">
+        A quick look at the protection tools in your workspace.
+      </p>
+
+      <div class="security-status-row">
+        <span class="status-light"></span>
+        <span>Detection engine ready</span>
+        <b>READY</b>
+      </div>
+
+      <div class="security-feature-row">
+        <span class="mini-feature-icon">✉</span>
+        <div><strong>Spam classifier</strong><small>TF-IDF + Naive Bayes</small></div>
+        <span class="feature-check">✓</span>
+      </div>
+
+      <div class="security-feature-row">
+        <span class="mini-feature-icon purple">⌁</span>
+        <div><strong>URL risk signals</strong><small>Suspicious pattern checks</small></div>
+        <span class="feature-check">✓</span>
+      </div>
+
+      <div class="security-feature-row">
+        <span class="mini-feature-icon green">▤</span>
+        <div><strong>Scan history</strong><small>Reports and recent activity</small></div>
+        <span class="feature-check">✓</span>
+      </div>
+
+      <div class="card-bottom-note">
+        <span>●</span> Analysis stays in your MailGuard workspace
+      </div>
     </div>
-    <div class="floating-chip chip-top"><span>✧</span> AI ANALYSIS</div>
-    <div class="floating-chip chip-bottom"><span>✓</span> EXTRA URL CHECK</div>
+
+    <div class="floating-chip chip-top">✧ AI ANALYSIS</div>
+    <div class="floating-chip chip-bottom">✓ EXTRA URL CHECK</div>
   </div>
 </section>
 
-<section class="home-metrics" aria-label="Project capabilities">
+<section class="home-metrics">
   <div><strong>AI</strong><span>Text classification</span></div>
   <div><strong>NLP</strong><span>Message processing</span></div>
   <div><strong>URL</strong><span>Risk indicators</span></div>
@@ -48,30 +101,76 @@
 </section>
 
 <section class="home-section" id="features">
-  <div class="home-section-heading"><span class="section-kicker">BUILT FOR A SAFER INBOX</span><h2>Protection tools in one place.</h2><p>Understand what each check does and review your results from a single workspace.</p></div>
+  <div class="home-section-heading">
+    <span class="section-kicker">BUILT FOR A SAFER INBOX</span>
+    <h2>Protection tools in one place.</h2>
+    <p>Understand what each check does and review your results from a single workspace.</p>
+  </div>
+
   <div class="home-feature-grid">
-    <article class="home-feature-card"><div class="home-feature-icon blue-icon">✉</div><span class="feature-index">01 / CLASSIFY</span><h3>AI spam detection</h3><p>Uses TF-IDF features and a Naive Bayes model to classify message text as spam or legitimate.</p></article>
-    <article class="home-feature-card"><div class="home-feature-icon violet-icon">⌁</div><span class="feature-index">02 / INSPECT</span><h3>Phishing URL signals</h3><p>Highlights selected URL warning patterns, including link shorteners and unusual hostnames.</p></article>
-    <article class="home-feature-card"><div class="home-feature-icon mint-icon">▤</div><span class="feature-index">03 / REVIEW</span><h3>History & analytics</h3><p>Review previous scans, see account activity, and export available scan records as a PDF.</p></article>
+    <article class="home-feature-card">
+      <div class="home-feature-icon blue-icon">✉</div>
+      <span class="feature-index">01 / CLASSIFY</span>
+      <h3>AI spam detection</h3>
+      <p>Uses TF-IDF features and a Naive Bayes model to classify message text as spam or legitimate.</p>
+    </article>
+
+    <article class="home-feature-card">
+      <div class="home-feature-icon violet-icon">⌁</div>
+      <span class="feature-index">02 / INSPECT</span>
+      <h3>Phishing URL signals</h3>
+      <p>Highlights selected URL warning patterns, including link shorteners and unusual hostnames.</p>
+    </article>
+
+    <article class="home-feature-card">
+      <div class="home-feature-icon mint-icon">▤</div>
+      <span class="feature-index">03 / REVIEW</span>
+      <h3>History & analytics</h3>
+      <p>Review previous scans, see account activity, and export available scan records as a PDF.</p>
+    </article>
   </div>
 </section>
 
 <section class="home-how" id="how-it-works">
-  <div class="home-section-heading"><span class="section-kicker">THREE SIMPLE STEPS</span><h2>How MailGuard works.</h2><p>Submit a message, review the model result, and use the warning signals to make an informed decision.</p></div>
+  <div class="home-section-heading">
+    <span class="section-kicker">THREE SIMPLE STEPS</span>
+    <h2>How MailGuard works.</h2>
+    <p>Submit a message, review the model result, and use the warning signals to make an informed decision.</p>
+  </div>
+
   <div class="home-steps">
-    <article><span class="step-count">01</span><div><h3>Enter a message</h3><p>Paste the email text you want to inspect. Avoid entering passwords or confidential information.</p></div></article>
-    <article><span class="step-count">02</span><div><h3>Run the analysis</h3><p>The trained model checks text patterns and a separate heuristic looks for suspicious URL characteristics.</p></div></article>
-    <article><span class="step-count">03</span><div><h3>Review the result</h3><p>Read the classification and any URL warnings, then check your saved scan history if needed.</p></div></article>
+    <article>
+      <span class="step-count">01</span>
+      <div><h3>Enter a message</h3><p>Paste the email text you want to inspect. Avoid entering passwords or confidential information.</p></div>
+    </article>
+    <article>
+      <span class="step-count">02</span>
+      <div><h3>Run the analysis</h3><p>The trained model checks text patterns and a separate heuristic looks for suspicious URL characteristics.</p></div>
+    </article>
+    <article>
+      <span class="step-count">03</span>
+      <div><h3>Review the result</h3><p>Read the classification and any URL warnings, then check your saved scan history if needed.</p></div>
+    </article>
   </div>
 </section>
 
 <section class="home-cta">
-  <div><span class="section-kicker">TAKE A CLOSER LOOK</span><h2>Make your next email check a smarter one.</h2><p>Open your workspace and analyze a sample message with MailGuard AI.</p></div>
+  <div>
+    <span class="section-kicker">TAKE A CLOSER LOOK</span>
+    <h2>Make your next email check a smarter one.</h2>
+    <p>Open your workspace and analyze a sample message with MailGuard AI.</p>
+  </div>
+
   {% if current_user.is_authenticated %}
-    <a class="btn primary home-primary" href="{{ url_for('detect') }}">Scan an email <span>→</span></a>
+    <a class="btn primary home-primary" href="{{ url_for('detect') }}">Scan an email →</a>
   {% else %}
-    <a class="btn primary home-primary" href="{{ url_for('register') }}">Create your account <span>→</span></a>
+    <a class="btn primary home-primary" href="{{ url_for('register') }}">Create your account →</a>
   {% endif %}
 </section>
-<p class="home-disclaimer">Educational prototype only: a “legitimate” result does not guarantee that an email or link is safe. URL checks are heuristic and do not verify live website reputation.</p>
+
+<p class="home-disclaimer">
+  Educational prototype only: a “legitimate” result does not guarantee that an
+  email or link is safe. URL checks are heuristic and do not verify live website reputation.
+</p>
+
 {% endblock %}

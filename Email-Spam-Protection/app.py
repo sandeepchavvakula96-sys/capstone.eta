@@ -1150,14 +1150,16 @@ def handle_csrf_error(error):
         cookie_present
     )
 
+    diagnostic = (
+        f"Reason: {error.description}. "
+        f"Form token present: {token_present}. "
+        f"Session cookie present: {cookie_present}."
+    )
+
     return render_template(
         "error.html",
-        error=(
-            "Your security token is missing or expired. "
-            "Refresh the page and submit the form again."
-        )
+        error=diagnostic
     ), 400
-
 
 # ==================================================
 # 21. OTHER ERROR HANDLERS

@@ -1,5 +1,175 @@
-{% extends "base.html" %}{% block title %}Dashboard | MailGuard{% endblock %}{% block content %}
-<div class="page-head"><div><span class="eyebrow">OVERVIEW</span><h1>Good to see you, {{ current_user.username }}.</h1><p class="muted">Here is the latest activity in your email security workspace.</p></div><a class="btn primary" href="{{ url_for('detect') }}">＋ Scan an email</a></div>
-<div class="stats"><div class="stat"><span>Total scans</span><strong>{{ stats.total or 0 }}</strong><small>All analyzed messages</small></div><div class="stat"><span>Spam detected</span><strong class="red">{{ stats.spam or 0 }}</strong><small>Classified as spam</small></div><div class="stat"><span>Legitimate</span><strong class="green">{{ stats.safe or 0 }}</strong><small>Classified as ham</small></div></div>
-<div class="content-grid"><section class="panel"><div class="panel-head"><h2>Recent scans</h2><a href="{{ url_for('history') }}">View all →</a></div>{% if rows %}<div class="table-wrap"><table><thead><tr><th>Subject</th><th>Result</th><th>Risk</th><th>Date</th></tr></thead><tbody>{% for r in rows %}<tr><td>{{ r.subject or 'No subject' }}</td><td><span class="pill {{ r.prediction }}">{{ r.prediction|upper }}</span></td><td>{{ r.risk_level }}</td><td>{{ r.created_at[:16] }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<div class="empty"><div>✉</div><h3>No scans yet</h3><p>Run your first email analysis to populate this dashboard.</p><a href="{{ url_for('detect') }}">Analyze an email →</a></div>{% endif %}</section>
-<aside class="panel side-panel"><h2>Quick actions</h2><a class="quick-link" href="{{ url_for('detect') }}">＋ <span><b>Analyze email</b><small>Check a message for spam</small></span> →</a><a class="quick-link" href="{{ url_for('history') }}">▤ <span><b>Scan history</b><small>Review previous results</small></span> →</a><a class="quick-link" href="{{ url_for('report_pdf') }}">↓ <span><b>Download report</b><small>Export your scan records</small></span> →</a><div class="notice">A “safe” result is not a guarantee. Avoid opening unexpected links or attachments.</div></aside></div>{% endblock %}
+
+{% extends "base.html" %}
+
+{% block title %}Dashboard | MailGuard AI{% endblock %}
+
+{% block content %}
+
+<section class="container">
+
+    <!-- HEADER -->
+    <div class="page-head">
+        <span class="eyebrow">MAILGUARD AI CONTROL CENTER</span>
+        <h1>Welcome to Your Dashboard 👋</h1>
+        <p class="muted">
+            Monitor your email security and manage your scanning activity.
+        </p>
+    </div>
+
+    <!-- QUICK ACTIONS -->
+    <div class="dashboard-actions">
+        <a href="{{ url_for('detect') }}" class="btn primary">
+            + Scan New Email
+        </a>
+        <a href="{{ url_for('history') }}" class="btn ghost">
+            View Scan History
+        </a>
+    </div>
+
+    <!-- STATISTICS -->
+    <div class="stats">
+
+        <div class="stat">
+            <div class="stat-icon">📧</div>
+            <p class="muted">Total Scans</p>
+            <h2>{{ total_scans|default(0) }}</h2>
+            <span class="stat-note">Emails analyzed</span>
+        </div>
+
+        <div class="stat">
+            <div class="stat-icon">🚨</div>
+            <p class="muted">Spam Detected</p>
+            <h2 class="red">{{ spam_count|default(0) }}</h2>
+            <span class="stat-note">Potential spam messages</span>
+        </div>
+
+        <div class="stat">
+            <div class="stat-icon">✅</div>
+            <p class="muted">Safe Emails</p>
+            <h2 class="green">{{ ham_count|default(0) }}</h2>
+            <span class="stat-note">Classified as legitimate</span>
+        </div>
+
+        <div class="stat">
+            <div class="stat-icon">📊</div>
+            <p class="muted">Spam Percentage</p>
+            <h2>{{ spam_percentage|default(0) }}%</h2>
+            <span class="stat-note">Of your scanned emails</span>
+        </div>
+
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <div class="content-grid">
+
+        <!-- RECENT SCANS -->
+        <div class="panel">
+
+            <div class="panel-head">
+                <div>
+                    <span class="eyebrow">ACTIVITY</span>
+                    <h2>Recent Email Scans</h2>
+                </div>
+
+                <a href="{{ url_for('history') }}">View All →</a>
+            </div>
+
+            <div class="table-wrap">
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th>Email Content</th>
+                            <th>Result</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for scan in recent_scans %}
+
+                        <tr>
+                            <td>
+                                {{ scan['email_text']|default(scan['text']|default('Email'))|truncate(55) }}
+                            </td>
+
+                            <td>
+                                {% set result = scan['prediction']|default(scan['result']|default('Unknown'))|lower %}
+
+                                {% if result == 'spam' %}
+                                    <span class="status-badge spam-badge">Spam</span>
+                                {% elif result == 'ham' %}
+                                    <span class="status-badge safe-badge">Safe</span>
+                                {% else %}
+                                    <span class="status-badge">{{ result }}</span>
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                {{ scan['created_at']|default('—') }}
+                            </td>
+                        </tr>
+
+                        {% else %}
+
+                        <tr>
+                            <td colspan="3" class="empty">
+                                <div style="font-size:35px;">📭</div>
+                                <p>No email scans yet.</p>
+                                <a href="{{ url_for('detect') }}">
+                                    Scan your first email
+                                </a>
+                            </td>
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
+        <!-- SIDE PANEL -->
+        <div class="panel side-panel">
+
+            <span class="eyebrow">QUICK ACCESS</span>
+            <h2>Security Tools</h2>
+
+            <a href="{{ url_for('detect') }}" class="quick-link">
+                🔍 &nbsp; Email Scanner
+            </a>
+
+            <a href="{{ url_for('history') }}" class="quick-link">
+                📋 &nbsp; Scan History
+            </a>
+
+            <a href="{{ url_for('home') }}" class="quick-link">
+                🏠 &nbsp; Home Page
+            </a>
+
+            {% if current_user.is_admin %}
+                <a href="{{ url_for('admin_dashboard') }}" class="quick-link">
+                    ⚙️ &nbsp; Admin Panel
+                </a>
+            {% endif %}
+
+            <div class="notice" style="margin-top:25px;">
+                <strong>🛡️ Security Tip</strong>
+                <p style="margin-top:8px;">
+                    Be careful with unexpected links, urgent payment requests
+                    and messages asking for personal information.
+                </p>
+            </div>
+
+        </div>
+
+    </div>
+
+</section>
+
+{% endblock %}

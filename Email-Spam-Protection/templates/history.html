@@ -1,3 +1,72 @@
-{% extends "base.html" %}{% block title %}History | MailGuard{% endblock %}{% block content %}
-<div class="page-head"><div><span class="eyebrow">YOUR ACTIVITY</span><h1>Email scan history</h1><p class="muted">All messages analyzed by your account.</p></div><a class="btn secondary" href="{{ url_for('report_pdf') }}">↓ Export PDF</a></div>
-<section class="panel">{% if rows %}<div class="table-wrap"><table><thead><tr><th>#</th><th>Subject</th><th>Prediction</th><th>Confidence</th><th>Risk</th><th>Date</th></tr></thead><tbody>{% for r in rows %}<tr><td>{{ r.id }}</td><td>{{ r.subject or 'No subject' }}</td><td><span class="pill {{ r.prediction }}">{{ r.prediction|upper }}</span></td><td>{{ '%.1f'|format(r.confidence) }}%</td><td>{{ r.risk_level }}</td><td>{{ r.created_at[:16] }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<div class="empty"><h3>Your history is empty</h3><p>Analyzed emails will appear here.</p><a href="{{ url_for('detect') }}">Start scanning →</a></div>{% endif %}</section>{% endblock %}
+
+{% extends "base.html" %}
+
+{% block title %}Scan History | MailGuard AI{% endblock %}
+
+{% block content %}
+<section class="page-head">
+    <div>
+        <p class="eyebrow">ACTIVITY CENTER</p>
+        <h1>Scan History</h1>
+        <p class="muted">View your previous email security scans.</p>
+    </div>
+    <a href="{{ url_for('detect') }}" class="btn primary">+ New Scan</a>
+</section>
+
+<section class="panel history-panel">
+    <div class="panel-head">
+        <div>
+            <h2>Previous Scans</h2>
+            <p class="muted">Your recent email analysis records</p>
+        </div>
+        <span class="history-count">
+            {{ scans|length if scans else 0 }} records
+        </span>
+    </div>
+
+    {% if scans %}
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Email Content</th>
+                    <th>Prediction</th>
+                    <th>Date</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for scan in scans %}
+                <tr>
+                    <td>{{ loop.index }}</td>
+                    <td class="history-text">
+                        {{ scan.email_text or scan.text or 'No content available' }}
+                    </td>
+                    <td>
+                        {% set prediction = scan.prediction or scan.result or 'Unknown' %}
+                        {% if prediction|lower == 'spam' %}
+                            <span class="status-badge spam-status">Spam</span>
+                        {% elif prediction|lower == 'ham' %}
+                            <span class="status-badge safe-status">Safe</span>
+                        {% else %}
+                            <span class="status-badge">{{ prediction }}</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ scan.created_at or 'N/A' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="history-empty">
+        <div class="empty-icon">📭</div>
+        <h3>No scan history yet</h3>
+        <p class="muted">Your email analysis records will appear here.</p>
+        <a href="{{ url_for('detect') }}" class="btn primary">
+            Scan Your First Email
+        </a>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

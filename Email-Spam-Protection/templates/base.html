@@ -7,75 +7,93 @@
 
     <title>{% block title %}MailGuard AI{% endblock %}</title>
 
-        <link rel="stylesheet" href="{{ url_for('static',filename='css/style.css') }}?v=20">
+    <meta name="description" content="MailGuard AI - AI-powered email spam and phishing protection.">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
-          rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}?v=70">
+
+    <script src="{{ url_for('static', filename='js/app.js') }}?v=70" defer></script>
 </head>
 
 <body>
 
-<div class="background-glow glow-one"></div>
-<div class="background-glow glow-two"></div>
+<header class="nav">
+    <div class="nav-inner">
 
-<header class="navbar">
+        <a href="{{ url_for('home') }}" class="brand">
+            <span class="brand-icon">🛡️</span>
+            <span>MailGuard <span>AI</span></span>
+        </a>
 
-    <a href="{{ url_for('home') }}" class="logo">
-        <span class="logo-icon">✉</span>
-        <span>MailGuard <strong>AI</strong></span>
-    </a>
+        <button class="nav-toggle" type="button"
+                aria-label="Toggle navigation">
+            ☰
+        </button>
 
-    <nav>
-        <a href="{{ url_for('home') }}">Home</a>
+        <nav class="navlinks">
 
-        {% if current_user.is_authenticated %}
+            <a href="{{ url_for('home') }}">Home</a>
 
-            {% if current_user.role == 'admin' %}
-                <a href="{{ url_for('admin_dashboard') }}">Admin</a>
-            {% else %}
+            {% if current_user.is_authenticated %}
+
                 <a href="{{ url_for('dashboard') }}">Dashboard</a>
+
+                <a href="{{ url_for('detect') }}">Email Scanner</a>
+
+                <a href="{{ url_for('history') }}">History</a>
+
+                {% if current_user.is_admin %}
+                    <a href="{{ url_for('admin_dashboard') }}">Admin</a>
+                {% endif %}
+
+                <a href="{{ url_for('logout') }}" class="nav-cta logout-link">
+                    Logout
+                </a>
+
+            {% else %}
+
+                <a href="{{ url_for('login') }}">Login</a>
+
+                <a href="{{ url_for('register') }}" class="nav-cta">
+                    Get Started
+                </a>
+
             {% endif %}
 
-            <a href="{{ url_for('detect') }}">Scan Email</a>
-            <a href="{{ url_for('history') }}">History</a>
-            <a href="{{ url_for('report_pdf') }}">PDF Report</a>
-            <a href="{{ url_for('logout') }}" class="nav-button">Logout</a>
-
-        {% else %}
-
-            <a href="{{ url_for('login') }}">Login</a>
-            <a href="{{ url_for('register') }}" class="nav-button">Get Started</a>
-
-        {% endif %}
-    </nav>
-
+        </nav>
+    </div>
 </header>
 
-<main class="main-container">
+<main class="container">
 
     {% with messages = get_flashed_messages(with_categories=true) %}
         {% if messages %}
             {% for category, message in messages %}
-                <div class="flash-message {{ category }}">
+                <div class="flash {{ category }}">
                     {{ message }}
                 </div>
             {% endfor %}
         {% endif %}
     {% endwith %}
 
-    {% block content %}
-    {% endblock %}
+    {% block content %}{% endblock %}
 
 </main>
 
 <footer class="footer">
-    <h3>MailGuard AI</h3>
-    <p>AI-Powered Email Spam and Phishing Protection</p>
-    <p>© 2026 MailGuard AI. All rights reserved.</p>
-</footer>
+    <div class="container footer-inner">
+        <div>
+            <strong>🛡️ MailGuard AI</strong>
+            <p>Smarter email security powered by machine learning.</p>
+        </div>
 
-<script src="{{ url_for('static', filename='js/app.js') }}?v=11"></script>
+        <p>© 2026 MailGuard AI. All rights reserved.</p>
+    </div>
+</footer>
 
 </body>
 </html>

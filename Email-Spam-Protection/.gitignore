@@ -1,6 +1,39 @@
-.venv/
+
+# Python cache
 __pycache__/
 *.py[cod]
+*.pyo
+
+# Virtual environment
+venv/
+.venv/
+env/
+
+# Environment secrets
 .env
-models/*.joblib
+.env.*
+
+# IDE settings
+.vscode/
+.idea/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Temporary files
+*.log
+*.tmp
+
+# Test cache
+.pytest_cache/
+.coverage
+
+# Generated database
 database/*.db
+database/*.sqlite3
+
+# Model files can be regenerated
+# Uncomment if you do not want to upload trained models
+# models/*.joblib

@@ -1,2 +1,108 @@
-{% extends "base.html" %}{% block title %}Create account | MailGuard{% endblock %}{% block content %}
-<div class="auth-wrap"><form class="panel auth" method="post"><span class="eyebrow">JOIN MAILGUARD</span><h1>Create account</h1><p class="muted">Your personal email screening workspace.</p><label>Username<input name="username" minlength="3" required></label><label>Email<input type="email" name="email" required></label><label>Password<input type="password" name="password" minlength="8" required><small>Use at least 8 characters.</small></label><button class="btn primary full">Create account</button><p class="muted center">Already registered? <a href="{{ url_for('login') }}">Sign in</a></p></form></div>{% endblock %}
+
+{% extends "base.html" %}
+
+{% block title %}Create Account | MailGuard AI{% endblock %}
+
+{% block content %}
+
+<section class="login-page">
+
+    <div class="login-decoration decoration-one"></div>
+    <div class="login-decoration decoration-two"></div>
+
+    <div class="login-card">
+
+        <div class="login-brand">
+            <div class="login-logo">🛡️</div>
+            <h2>MAILGUARD <span>AI</span></h2>
+            <p>SMART EMAIL SECURITY</p>
+        </div>
+
+        <div class="login-heading">
+            <span class="login-tag">JOIN MAILGUARD AI</span>
+            <h1>Create Account</h1>
+            <p>Start protecting your inbox with AI-powered email security.</p>
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="login-message">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <form method="POST" class="login-form">
+
+            <div class="form-group">
+                <label for="username">Username</label>
+                <div class="input-box">
+                    <span>👤</span>
+                    <input
+                        type="text"
+                        id="username"
+                        name="username"
+                        placeholder="Create username"
+                        autocomplete="username"
+                        required
+                    >
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="email">Email Address</label>
+                <div class="input-box">
+                    <span>✉️</span>
+                    <input
+                        type="email"
+                        id="email"
+                        name="email"
+                        placeholder="Enter your email"
+                        autocomplete="email"
+                        required
+                    >
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="password">Password</label>
+                <div class="input-box">
+                    <span>🔒</span>
+                    <input
+                        type="password"
+                        id="password"
+                        name="password"
+                        placeholder="Create a password"
+                        autocomplete="new-password"
+                        minlength="8"
+                        required
+                    >
+                </div>
+            </div>
+
+            <button type="submit" class="login-button">
+                Create Account <span>→</span>
+            </button>
+
+        </form>
+
+        <div class="login-separator">
+            <span>ALREADY REGISTERED?</span>
+        </div>
+
+        <a href="{{ url_for('login') }}" class="register-button">
+            Sign In to Your Account
+        </a>
+
+        <div class="login-security">
+            <span>🔐</span>
+            <p>Your account information is handled securely.</p>
+        </div>
+
+    </div>
+
+</section>
+
+{% endblock %}

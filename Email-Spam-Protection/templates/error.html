@@ -1,1 +1,42 @@
-{% extends "base.html" %}{% block title %}{{ code }} | MailGuard{% endblock %}{% block content %}<div class="empty error-page"><h1>{{ code }}</h1><h2>{{ message }}</h2><a class="btn primary" href="{{ url_for('home') }}">Back home</a></div>{% endblock %}
+
+{% extends "base.html" %}
+
+{% block title %}Something Went Wrong | MailGuard AI{% endblock %}
+
+{% block content %}
+<section class="error-page">
+    <div class="error-card">
+        <div class="error-icon">⚠️</div>
+
+        <p class="eyebrow">MAILGUARD AI SECURITY</p>
+
+        <h1>
+            {{ error_title|default('Something went wrong') }}
+        </h1>
+
+        <p class="muted">
+            {{ error_message|default('We could not complete your request. Please try again.') }}
+        </p>
+
+        <div class="error-actions">
+            <a href="{{ url_for('home') }}" class="btn primary">
+                Back to Home
+            </a>
+
+            {% if current_user.is_authenticated %}
+            <a href="{{ url_for('dashboard') }}" class="btn ghost">
+                Dashboard
+            </a>
+            {% else %}
+            <a href="{{ url_for('login') }}" class="btn ghost">
+                Sign In
+            </a>
+            {% endif %}
+        </div>
+
+        <p class="error-code">
+            Error Code: {{ error_code|default('GENERAL') }}
+        </p>
+    </div>
+</section>
+{% endblock %}

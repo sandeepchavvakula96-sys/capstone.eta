@@ -4,8 +4,165 @@
 {% block title %}Something Went Wrong | MailGuard AI{% endblock %}
 
 {% block content %}
+
+<style>
+.error-page {
+    min-height: 75vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 45px 20px;
+    position: relative;
+    overflow: hidden;
+}
+
+.error-page::before,
+.error-page::after {
+    content: "";
+    position: absolute;
+    width: 280px;
+    height: 280px;
+    border-radius: 50%;
+    filter: blur(100px);
+    opacity: .22;
+    pointer-events: none;
+}
+
+.error-page::before {
+    background: #ff526d;
+    top: 5%;
+    left: 10%;
+}
+
+.error-page::after {
+    background: #765dff;
+    bottom: 5%;
+    right: 10%;
+}
+
+.error-card {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 650px;
+    padding: 55px 35px;
+    text-align: center;
+    border-radius: 26px;
+    border: 1px solid rgba(166, 145, 255, .25);
+    background: linear-gradient(
+        145deg,
+        rgba(37, 29, 75, .94),
+        rgba(15, 20, 43, .97)
+    );
+    box-shadow: 0 25px 80px rgba(0, 0, 0, .3);
+    animation: errorAppear .7s ease both;
+}
+
+@keyframes errorAppear {
+    from {
+        opacity: 0;
+        transform: translateY(25px) scale(.97);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.error-icon {
+    width: 105px;
+    height: 105px;
+    margin: 0 auto 25px;
+    display: grid;
+    place-items: center;
+    font-size: 48px;
+    border-radius: 30px;
+    background: rgba(255, 91, 112, .12);
+    border: 1px solid rgba(255, 91, 112, .3);
+    box-shadow: 0 0 40px rgba(255, 91, 112, .15);
+    animation: warningFloat 3s ease-in-out infinite;
+}
+
+@keyframes warningFloat {
+    50% {
+        transform: translateY(-9px);
+        box-shadow: 0 0 55px rgba(255, 91, 112, .3);
+    }
+}
+
+.error-card .eyebrow {
+    color: #a99aff;
+    letter-spacing: 2px;
+    font-size: 11px;
+    font-weight: 800;
+}
+
+.error-card h1 {
+    font-size: clamp(27px, 5vw, 39px);
+    margin: 18px 0;
+    line-height: 1.2;
+}
+
+.error-card .muted {
+    max-width: 470px;
+    margin: 0 auto;
+    line-height: 1.8;
+    color: #aaa8c4;
+}
+
+.error-actions {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin: 32px 0;
+}
+
+.error-code {
+    display: inline-block;
+    padding: 9px 17px;
+    border-radius: 30px;
+    background: rgba(255, 255, 255, .05);
+    color: #aaa8c4;
+    font-size: 12px;
+    border: 1px solid rgba(255,255,255,.08);
+}
+
+.error-divider {
+    width: 65px;
+    height: 3px;
+    border-radius: 20px;
+    margin: 22px auto;
+    background: linear-gradient(90deg, #ff6682, #a18aff);
+}
+
+@media(max-width: 500px) {
+    .error-card {
+        padding: 40px 20px;
+    }
+
+    .error-actions {
+        flex-direction: column;
+    }
+
+    .error-actions .btn {
+        width: 100%;
+        text-align: center;
+    }
+}
+
+@media(prefers-reduced-motion: reduce) {
+    .error-card,
+    .error-icon {
+        animation: none;
+    }
+}
+</style>
+
 <section class="error-page">
+
     <div class="error-card">
+
         <div class="error-icon">⚠️</div>
 
         <p class="eyebrow">MAILGUARD AI SECURITY</p>
@@ -14,29 +171,40 @@
             {{ error_title|default('Something went wrong') }}
         </h1>
 
+        <div class="error-divider"></div>
+
         <p class="muted">
             {{ error_message|default('We could not complete your request. Please try again.') }}
         </p>
 
         <div class="error-actions">
+
             <a href="{{ url_for('home') }}" class="btn primary">
-                Back to Home
+                ← Back to Home
             </a>
 
             {% if current_user.is_authenticated %}
+
             <a href="{{ url_for('dashboard') }}" class="btn ghost">
-                Dashboard
+                Open Dashboard
             </a>
+
             {% else %}
+
             <a href="{{ url_for('login') }}" class="btn ghost">
                 Sign In
             </a>
+
             {% endif %}
+
         </div>
 
         <p class="error-code">
             Error Code: {{ error_code|default('GENERAL') }}
         </p>
+
     </div>
+
 </section>
+
 {% endblock %}

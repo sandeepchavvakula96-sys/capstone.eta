@@ -1,102 +1,778 @@
 
 {% extends "base.html" %}
+
 {% block title %}Admin Dashboard | MailGuard AI{% endblock %}
 
 {% block content %}
-<div class="container">
 
-    <div class="page-head">
-        <p class="eyebrow">ADMIN CONTROL CENTER</p>
-        <h1>Admin Dashboard</h1>
-        <p>Monitor registered users and email scanning activity.</p>
+<div class="admin-page">
+
+    <!-- Header -->
+    <div class="admin-header">
+        <div>
+            <span class="admin-eyebrow">🛡️ ADMIN CONTROL CENTER</span>
+            <h1>Admin Dashboard</h1>
+            <p>Monitor users, email scans and platform security activity.</p>
+        </div>
+
+        <div class="admin-status">
+            <span class="status-dot"></span>
+            Admin Panel Active
+        </div>
     </div>
 
-    <div class="stats">
+    <!-- Statistics -->
+    <div class="admin-stats">
 
-        <div class="stat panel">
-            <h3>Total Users</h3>
-            <h1>{{ user_count }}</h1>
+        <div class="admin-stat-card users-card">
+            <div class="stat-top">
+                <span>Total Users</span>
+                <div class="stat-icon">👥</div>
+            </div>
+            <h2>{{ user_count }}</h2>
+            <p>Registered platform accounts</p>
+            <div class="stat-bottom-line"></div>
         </div>
 
-        <div class="stat panel">
-            <h3>Total Scans</h3>
-            <h1>{{ scan_count }}</h1>
+        <div class="admin-stat-card scans-card">
+            <div class="stat-top">
+                <span>Total Email Scans</span>
+                <div class="stat-icon">📨</div>
+            </div>
+            <h2>{{ scan_count }}</h2>
+            <p>Emails analyzed by the platform</p>
+            <div class="stat-bottom-line"></div>
         </div>
 
-        <div class="stat panel">
-            <h3>Spam Detected</h3>
-            <h1>{{ spam_count }}</h1>
+        <div class="admin-stat-card spam-card">
+            <div class="stat-top">
+                <span>Spam Detected</span>
+                <div class="stat-icon">🚨</div>
+            </div>
+            <h2>{{ spam_count }}</h2>
+            <p>Scans classified as spam</p>
+            <div class="stat-bottom-line"></div>
         </div>
 
     </div>
 
-    <div class="panel" style="padding:25px;margin-top:25px;">
-        <h2>Registered Users</h2>
+    <!-- Platform Overview -->
+    <div class="admin-section-heading">
+        <div>
+            <span class="section-eyebrow">PLATFORM MANAGEMENT</span>
+            <h2>System Overview</h2>
+        </div>
+        <span class="live-label">
+            <span></span> Live Data
+        </span>
+    </div>
+
+    <div class="overview-grid">
+
+        <div class="overview-card">
+            <div class="overview-icon purple">👤</div>
+            <div>
+                <h3>{{ user_count }}</h3>
+                <p>Registered Users</p>
+            </div>
+        </div>
+
+        <div class="overview-card">
+            <div class="overview-icon blue">🔍</div>
+            <div>
+                <h3>{{ scan_count }}</h3>
+                <p>Total Scans</p>
+            </div>
+        </div>
+
+        <div class="overview-card">
+            <div class="overview-icon red">⚠️</div>
+            <div>
+                <h3>{{ spam_count }}</h3>
+                <p>Spam Predictions</p>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Registered Users -->
+    <div class="admin-panel">
+
+        <div class="panel-heading">
+            <div>
+                <span class="section-eyebrow">ACCOUNT MANAGEMENT</span>
+                <h2>Registered Users</h2>
+                <p>View all accounts registered on MailGuard AI.</p>
+            </div>
+
+            <div class="record-count">
+                {{ users|length }} Records
+            </div>
+        </div>
 
         {% if users %}
-        <div class="table-wrap">
-            <table>
+
+        <div class="admin-table-wrap">
+            <table class="admin-table">
+
                 <thead>
                     <tr>
-                        <th>ID</th>
-                        <th>Username</th>
-                        <th>Email</th>
-                        <th>Total Scans</th>
-                        <th>Joined</th>
+                        <th>USER ID</th>
+                        <th>USERNAME</th>
+                        <th>EMAIL ADDRESS</th>
+                        <th>TOTAL SCANS</th>
+                        <th>JOINED DATE</th>
                     </tr>
                 </thead>
 
                 <tbody>
                     {% for user in users %}
                     <tr>
-                        <td>{{ user["id"] }}</td>
-                        <td>{{ user["username"] }}</td>
-                        <td>{{ user["email"] }}</td>
-                        <td>{{ user["scans"] }}</td>
-                        <td>{{ user["created_at"][:10] }}</td>
+
+                        <td>
+                            <span class="user-id">#{{ user["id"] }}</span>
+                        </td>
+
+                        <td>
+                            <div class="user-name">
+                                <div class="user-avatar">
+                                    {{ user["username"][0]|upper if user["username"] else "U" }}
+                                </div>
+                                <strong>{{ user["username"] }}</strong>
+                            </div>
+                        </td>
+
+                        <td class="email-cell">
+                            {{ user["email"] }}
+                        </td>
+
+                        <td>
+                            <span class="scan-count">
+                                {{ user["scans"] }}
+                            </span>
+                        </td>
+
+                        <td class="date-cell">
+                            {{ user["created_at"][:10] if user["created_at"] else "N/A" }}
+                        </td>
+
                     </tr>
                     {% endfor %}
                 </tbody>
+
             </table>
         </div>
+
         {% else %}
-            <p>No registered users found.</p>
+
+        <div class="admin-empty">
+            <span>👥</span>
+            <h3>No Registered Users</h3>
+            <p>Registered accounts will appear here.</p>
+        </div>
+
         {% endif %}
+
     </div>
 
-    <div class="panel" style="padding:25px;margin-top:25px;">
-        <h2>Recent Email Scans</h2>
+    <!-- Recent Email Scans -->
+    <div class="admin-panel">
+
+        <div class="panel-heading">
+            <div>
+                <span class="section-eyebrow">EMAIL SECURITY MONITORING</span>
+                <h2>Recent Email Scans</h2>
+                <p>Latest email analysis activity across the platform.</p>
+            </div>
+
+            <div class="record-count">
+                {{ recent|length }} Records
+            </div>
+        </div>
 
         {% if recent %}
-        <div class="table-wrap">
-            <table>
+
+        <div class="admin-table-wrap">
+
+            <table class="admin-table">
+
                 <thead>
                     <tr>
-                        <th>User</th>
-                        <th>Subject</th>
-                        <th>Prediction</th>
-                        <th>Risk</th>
-                        <th>Date</th>
+                        <th>USER</th>
+                        <th>EMAIL SUBJECT</th>
+                        <th>PREDICTION</th>
+                        <th>RISK LEVEL</th>
+                        <th>DATE</th>
                     </tr>
                 </thead>
 
                 <tbody>
+
                     {% for scan in recent %}
+
                     <tr>
-                        <td>{{ scan["username"] }}</td>
-                        <td>{{ scan["subject"] or "No Subject" }}</td>
-                        <td>{{ scan["prediction"]|upper }}</td>
-                        <td>{{ scan["risk_level"] }}</td>
-                        <td>{{ scan["created_at"][:16] }}</td>
+
+                        <td>
+                            <div class="user-name">
+                                <div class="user-avatar scan-avatar">
+                                    {{ scan["username"][0]|upper if scan["username"] else "U" }}
+                                </div>
+                                <strong>{{ scan["username"] }}</strong>
+                            </div>
+                        </td>
+
+                        <td class="subject-cell">
+                            {{ scan["subject"] or "No Subject" }}
+                        </td>
+
+                        <td>
+                            {% set prediction = (scan["prediction"] or "unknown")|lower %}
+
+                            <span class="prediction-badge
+                                {% if prediction == 'spam' %}spam-badge
+                                {% elif prediction == 'ham' or prediction == 'safe' %}safe-badge
+                                {% else %}unknown-badge{% endif %}">
+                                {{ scan["prediction"]|upper if scan["prediction"] else "UNKNOWN" }}
+                            </span>
+                        </td>
+
+                        <td>
+                            {% set risk = (scan["risk_level"] or "unknown")|lower %}
+
+                            <span class="risk-badge
+                                {% if risk == 'high' %}risk-high
+                                {% elif risk == 'medium' %}risk-medium
+                                {% elif risk == 'low' %}risk-low
+                                {% else %}risk-unknown{% endif %}">
+                                {{ scan["risk_level"] or "Unknown" }}
+                            </span>
+                        </td>
+
+                        <td class="date-cell">
+                            {{ scan["created_at"][:16] if scan["created_at"] else "N/A" }}
+                        </td>
+
                     </tr>
+
                     {% endfor %}
+
                 </tbody>
+
             </table>
+
         </div>
+
         {% else %}
-            <p>No email scans recorded.</p>
+
+        <div class="admin-empty">
+            <span>📭</span>
+            <h3>No Email Scans Yet</h3>
+            <p>New email analysis records will appear here.</p>
+        </div>
+
         {% endif %}
+
+    </div>
+
+    <!-- Footer -->
+    <div class="admin-footer">
+        <span>🛡️ MailGuard AI Administration</span>
+        <span>Platform Monitoring Dashboard</span>
     </div>
 
 </div>
+
+<style>
+
+/* Main */
+
+.admin-page {
+    max-width: 1250px;
+    margin: 0 auto;
+    padding-bottom: 55px;
+}
+
+/* Header */
+
+.admin-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
+    margin-bottom: 38px;
+}
+
+.admin-eyebrow {
+    display: inline-block;
+    color: #9996ff;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    margin-bottom: 14px;
+}
+
+.admin-header h1 {
+    color: white;
+    font-size: 36px;
+    margin-bottom: 12px;
+}
+
+.admin-header p {
+    color: #9ba9c3;
+    font-size: 13px;
+    margin: 0;
+}
+
+.admin-status {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 17px;
+    border-radius: 30px;
+    background: rgba(60,210,150,.09);
+    border: 1px solid rgba(60,210,150,.2);
+    color: #70e6b6;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.status-dot,
+.live-label span {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #45dda3;
+    box-shadow: 0 0 12px #45dda3;
+}
+
+/* Statistics */
+
+.admin-stats {
+    display: grid;
+    grid-template-columns: repeat(3,minmax(0,1fr));
+    gap: 23px;
+    margin-bottom: 45px;
+}
+
+.admin-stat-card {
+    position: relative;
+    overflow: hidden;
+    padding: 26px;
+    border-radius: 17px;
+    background: #141f39;
+    border: 1px solid rgba(255,255,255,.09);
+    transition: .3s;
+}
+
+.admin-stat-card:hover {
+    transform: translateY(-5px);
+    border-color: rgba(130,140,255,.4);
+    box-shadow: 0 15px 35px rgba(0,0,0,.2);
+}
+
+.stat-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: #a7b4cf;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.stat-icon {
+    width: 43px;
+    height: 43px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    border-radius: 12px;
+    font-size: 20px;
+    background: rgba(120,110,255,.15);
+}
+
+.admin-stat-card h2 {
+    color: white;
+    font-size: 36px;
+    margin: 22px 0 7px;
+}
+
+.admin-stat-card p {
+    color: #8998b7;
+    font-size: 11px;
+    margin: 0;
+}
+
+.stat-bottom-line {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 3px;
+    background: linear-gradient(90deg,#7163ff,#42a6ff);
+}
+
+.spam-card .stat-bottom-line {
+    background: linear-gradient(90deg,#ff687d,#ffad69);
+}
+
+.scans-card .stat-bottom-line {
+    background: linear-gradient(90deg,#348cff,#60d4ff);
+}
+
+/* Section Heading */
+
+.admin-section-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+.section-eyebrow {
+    color: #9695ff;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 1.8px;
+}
+
+.admin-section-heading h2 {
+    color: white;
+    font-size: 21px;
+    margin: 7px 0 0;
+}
+
+.live-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #66dfb0;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+/* Overview */
+
+.overview-grid {
+    display: grid;
+    grid-template-columns: repeat(3,minmax(0,1fr));
+    gap: 18px;
+    margin-bottom: 42px;
+}
+
+.overview-card {
+    display: flex;
+    align-items: center;
+    gap: 17px;
+    padding: 22px;
+    border-radius: 14px;
+    background: #111c34;
+    border: 1px solid rgba(255,255,255,.08);
+}
+
+.overview-icon {
+    width: 48px;
+    height: 48px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    border-radius: 13px;
+    font-size: 21px;
+}
+
+.overview-icon.purple {
+    background: rgba(125,100,255,.15);
+}
+
+.overview-icon.blue {
+    background: rgba(50,140,255,.15);
+}
+
+.overview-icon.red {
+    background: rgba(255,90,110,.13);
+}
+
+.overview-card h3 {
+    color: white;
+    font-size: 23px;
+    margin: 0 0 5px;
+}
+
+.overview-card p {
+    color: #94a2bd;
+    font-size: 10px;
+    margin: 0;
+}
+
+/* Panels */
+
+.admin-panel {
+    margin-top: 27px;
+    padding: 27px;
+    border-radius: 17px;
+    background: #121d35;
+    border: 1px solid rgba(255,255,255,.09);
+    box-shadow: 0 12px 35px rgba(0,0,0,.13);
+}
+
+.panel-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    flex-wrap: wrap;
+    margin-bottom: 25px;
+}
+
+.panel-heading h2 {
+    color: white;
+    font-size: 20px;
+    margin: 8px 0;
+}
+
+.panel-heading p {
+    color: #94a2bd;
+    font-size: 11px;
+    margin: 0;
+}
+
+.record-count {
+    padding: 9px 13px;
+    border-radius: 20px;
+    color: #b8b5ff;
+    background: rgba(120,110,255,.13);
+    font-size: 10px;
+    font-weight: 800;
+}
+
+/* Tables */
+
+.admin-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    border-radius: 12px;
+}
+
+.admin-table {
+    width: 100%;
+    min-width: 720px;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.admin-table thead {
+    background: #1a2745;
+}
+
+.admin-table th {
+    padding: 16px 15px;
+    color: #9daed0;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    white-space: nowrap;
+}
+
+.admin-table td {
+    padding: 17px 15px;
+    border-bottom: 1px solid rgba(255,255,255,.06);
+    color: #d5dff0;
+    font-size: 11px;
+    white-space: nowrap;
+}
+
+.admin-table tbody tr {
+    transition: .2s;
+}
+
+.admin-table tbody tr:hover {
+    background: rgba(110,110,255,.07);
+}
+
+.admin-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+/* User */
+
+.user-name {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.user-name strong {
+    color: #e5eafa;
+    font-size: 11px;
+}
+
+.user-avatar {
+    width: 32px;
+    height: 32px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    border-radius: 10px;
+    color: #c2bdff;
+    background: rgba(115,100,255,.2);
+    font-weight: 800;
+}
+
+.scan-avatar {
+    background: rgba(45,145,255,.17);
+    color: #8dcaff;
+}
+
+.user-id,
+.date-cell {
+    color: #9aa9c5 !important;
+}
+
+.email-cell {
+    color: #aebcda !important;
+}
+
+.subject-cell {
+    max-width: 210px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.scan-count {
+    display: inline-block;
+    min-width: 30px;
+    text-align: center;
+    padding: 6px 9px;
+    border-radius: 8px;
+    color: #aeb4ff;
+    background: rgba(115,100,255,.13);
+    font-weight: 800;
+}
+
+/* Badges */
+
+.prediction-badge,
+.risk-badge {
+    display: inline-block;
+    padding: 7px 11px;
+    border-radius: 20px;
+    font-size: 9px;
+    font-weight: 800;
+}
+
+.spam-badge {
+    color: #ff8997;
+    background: rgba(255,90,110,.13);
+}
+
+.safe-badge {
+    color: #66e2ad;
+    background: rgba(60,210,150,.12);
+}
+
+.unknown-badge,
+.risk-unknown {
+    color: #b6c2d8;
+    background: rgba(150,160,180,.12);
+}
+
+.risk-high {
+    color: #ff8997;
+    background: rgba(255,90,110,.13);
+}
+
+.risk-medium {
+    color: #ffd07d;
+    background: rgba(255,180,70,.13);
+}
+
+.risk-low {
+    color: #66e2ad;
+    background: rgba(60,210,150,.12);
+}
+
+/* Empty State */
+
+.admin-empty {
+    text-align: center;
+    padding: 45px 20px;
+}
+
+.admin-empty > span {
+    font-size: 42px;
+}
+
+.admin-empty h3 {
+    color: white;
+    margin: 15px 0 8px;
+}
+
+.admin-empty p {
+    color: #94a2bd;
+    font-size: 12px;
+}
+
+/* Footer */
+
+.admin-footer {
+    display: flex;
+    justify-content: space-between;
+    gap: 15px;
+    flex-wrap: wrap;
+    padding: 25px 5px;
+    margin-top: 25px;
+    border-top: 1px solid rgba(255,255,255,.08);
+    color: #8290aa;
+    font-size: 10px;
+}
+
+/* Responsive */
+
+@media(max-width: 800px) {
+
+    .admin-stats,
+    .overview-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .admin-header h1 {
+        font-size: 29px;
+    }
+
+    .admin-panel {
+        padding: 20px;
+    }
+
+}
+
+@media(max-width: 480px) {
+
+    .admin-header {
+        align-items: flex-start;
+    }
+
+    .admin-section-heading {
+        align-items: flex-start;
+        gap: 10px;
+    }
+
+    .admin-stat-card {
+        padding: 22px;
+    }
+
+    .admin-footer {
+        flex-direction: column;
+    }
+
+}
+
+@media(prefers-reduced-motion: reduce) {
+    .admin-stat-card,
+    .admin-table tbody tr {
+        transition: none;
+    }
+}
+
+</style>
+
 {% endblock %}

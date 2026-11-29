@@ -5,33 +5,355 @@
 
 {% block content %}
 
-<!-- HERO SECTION -->
+<style>
+/* ===== HOME PAGE DESIGN ===== */
 
-<section class="container">
+.home-page {
+    overflow: hidden;
+}
 
-    <div class="hero">
+.home-page .hero {
+    display: grid;
+    grid-template-columns: 1.1fr .9fr;
+    gap: 55px;
+    align-items: center;
+    padding: 75px 0;
+}
 
-        <div class="hero-copy">
+.home-page .hero-copy h1 {
+    font-size: clamp(38px, 5vw, 65px);
+    line-height: 1.12;
+    letter-spacing: -2px;
+    margin: 22px 0;
+}
 
-            <span class="eyebrow">
-                NEXT-GENERATION EMAIL SECURITY
-            </span>
+.home-page .gradient-text {
+    background: linear-gradient(90deg, #a99aff, #65d9ff, #c49aff);
+    background-size: 200% auto;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: gradientMove 5s linear infinite;
+}
 
-            <h1>
-                Protect Your Inbox.
-                <span style="color:#9b8aff;">Stop Spam.</span>
-                Stay Secure.
-            </h1>
+@keyframes gradientMove {
+    to { background-position: 200% center; }
+}
 
-            <p class="muted">
-                MailGuard AI uses machine learning and intelligent
-                email analysis to identify spam messages and suspicious
-                links before they become a problem.
-            </p>
+.home-page .hero-copy > p {
+    max-width: 590px;
+    line-height: 1.9;
+    font-size: 16px;
+}
 
-            <div class="actions">
+.home-page .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 15px;
+    margin: 30px 0;
+}
 
-                {% if current_user.is_authenticated %}
+.home-page .trust {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 17px;
+    font-size: 12px;
+    color: #b7b2d3;
+}
+
+.home-page .trust span {
+    color: #83e7bd;
+}
+
+.home-page .hero-card {
+    position: relative;
+    padding: 30px;
+    border: 1px solid rgba(164, 143, 255, .28);
+    border-radius: 25px;
+    background: linear-gradient(145deg, rgba(36, 29, 75, .92),
+    rgba(15, 20, 43, .95));
+    box-shadow: 0 20px 70px rgba(0, 0, 0, .28);
+    overflow: hidden;
+}
+
+.home-page .hero-card::before {
+    content: "";
+    position: absolute;
+    width: 230px;
+    height: 230px;
+    background: #8064ff;
+    filter: blur(110px);
+    opacity: .22;
+    right: -80px;
+    top: -80px;
+    pointer-events: none;
+}
+
+.home-page .mail-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 25px;
+}
+
+.home-page .shield {
+    width: 76px;
+    height: 76px;
+    display: grid;
+    place-items: center;
+    font-size: 39px;
+    border-radius: 23px;
+    background: linear-gradient(135deg, #7862f6, #31b9e9);
+    box-shadow: 0 0 35px rgba(120, 98, 246, .4);
+    animation: shieldFloat 3s ease-in-out infinite;
+}
+
+@keyframes shieldFloat {
+    50% { transform: translateY(-10px) rotate(4deg); }
+}
+
+.home-page .scan-line {
+    height: 5px;
+    border-radius: 20px;
+    background: linear-gradient(90deg, #8d70ff, #55d5ef, #8d70ff);
+    background-size: 200% 100%;
+    animation: scanMove 2s linear infinite;
+    margin: 20px 0;
+}
+
+@keyframes scanMove {
+    to { background-position: 200% 0; }
+}
+
+.home-page .security-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 15px;
+    margin-top: 18px;
+}
+
+.home-page .security-item {
+    position: relative;
+    z-index: 1;
+    padding: 19px;
+    border-radius: 16px;
+    background: rgba(255,255,255,.045);
+    border: 1px solid rgba(255,255,255,.08);
+    transition: .3s;
+}
+
+.home-page .security-item:hover {
+    transform: translateY(-5px);
+    border-color: #8975ff;
+    background: rgba(126, 102, 255, .12);
+}
+
+.home-page .security-icon {
+    font-size: 27px;
+    margin-bottom: 10px;
+}
+
+.home-page .section-block {
+    padding: 65px 0;
+}
+
+.home-page .section-heading {
+    text-align: center;
+    max-width: 650px;
+    margin: 0 auto 38px;
+}
+
+.home-page .section-heading h2 {
+    font-size: clamp(27px, 4vw, 38px);
+    margin: 14px 0;
+}
+
+.home-page .feature-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+}
+
+.home-page .feature-card {
+    padding: 27px;
+    border-radius: 19px;
+    border: 1px solid rgba(160, 145, 255, .16);
+    background: rgba(255,255,255,.035);
+    transition: .3s ease;
+}
+
+.home-page .feature-card:hover {
+    transform: translateY(-7px);
+    border-color: rgba(153, 130, 255, .65);
+    box-shadow: 0 15px 35px rgba(91, 65, 180, .15);
+}
+
+.home-page .feature-icon {
+    width: 54px;
+    height: 54px;
+    display: grid;
+    place-items: center;
+    border-radius: 15px;
+    background: linear-gradient(135deg, #7560e9, #269fca);
+    font-size: 25px;
+    margin-bottom: 20px;
+}
+
+.home-page .feature-card h3 {
+    margin-bottom: 10px;
+}
+
+.home-page .feature-card p {
+    line-height: 1.8;
+    font-size: 14px;
+}
+
+.home-page .process-panel {
+    padding: 40px;
+    border-radius: 24px;
+    background: rgba(255,255,255,.035);
+    border: 1px solid rgba(160,145,255,.18);
+}
+
+.home-page .step-number {
+    width: 48px;
+    height: 48px;
+    display: grid;
+    place-items: center;
+    border-radius: 15px;
+    color: white;
+    font-weight: 800;
+    background: linear-gradient(135deg, #8065ff, #26aaca);
+    margin-bottom: 18px;
+}
+
+.home-page .cta-panel {
+    text-align: center;
+    padding: 60px 25px;
+    border: 1px solid rgba(164,143,255,.28);
+    border-radius: 25px;
+    background: radial-gradient(circle at top, rgba(112,85,220,.23),
+    rgba(20,20,47,.9) 70%);
+}
+
+.home-page .cta-icon {
+    font-size: 48px;
+    margin-bottom: 15px;
+}
+
+.home-page .cta-panel p {
+    max-width: 600px;
+    margin: 0 auto 25px;
+    line-height: 1.8;
+}
+
+.home-page .muted {
+    color: #aaa8c4;
+}
+
+.home-page .eyebrow {
+    color: #a99aff;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 2px;
+}
+
+.home-page .status-dot {
+    display: inline-block;
+    height: 9px;
+    width: 9px;
+    border-radius: 50%;
+    background: #58e6a7;
+    margin-right: 7px;
+    box-shadow: 0 0 12px #58e6a7;
+}
+
+.home-page .security-label {
+    display: inline-block;
+    border-radius: 30px;
+    padding: 8px 13px;
+    background: rgba(69, 218, 153, .1);
+    color: #75e7b0;
+    font-size: 12px;
+}
+
+@media(max-width: 850px) {
+    .home-page .hero {
+        grid-template-columns: 1fr;
+        gap: 35px;
+    }
+
+    .home-page .feature-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media(max-width: 560px) {
+    .home-page .hero {
+        padding: 45px 0;
+    }
+
+    .home-page .hero-copy h1 {
+        letter-spacing: -1px;
+    }
+
+    .home-page .feature-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .home-page .process-panel {
+        padding: 22px;
+    }
+
+    .home-page .security-grid {
+        gap: 10px;
+    }
+
+    .home-page .hero-card {
+        padding: 20px;
+    }
+
+    .home-page .trust {
+        gap: 10px;
+    }
+}
+
+@media(prefers-reduced-motion: reduce) {
+    .home-page *,
+    .home-page *::before,
+    .home-page *::after {
+        animation: none !important;
+        transition: none !important;
+    }
+}
+</style>
+
+<div class="home-page">
+
+    <!-- HERO SECTION -->
+
+    <section class="container">
+        <div class="hero">
+
+            <div class="hero-copy">
+
+                <span class="eyebrow">NEXT-GENERATION EMAIL SECURITY</span>
+
+                <h1>
+                    Protect Your Inbox.
+                    <span class="gradient-text">Stop Spam.</span>
+                    Stay Secure.
+                </h1>
+
+                <p class="muted">
+                    MailGuard AI helps identify spam messages, suspicious
+                    email content and potentially unsafe links using
+                    machine learning and intelligent security checks.
+                </p>
+
+                <div class="actions">
+                    {% if current_user.is_authenticated %}
 
                     <a href="{{ url_for('dashboard') }}" class="btn primary">
                         Open Dashboard →
@@ -41,7 +363,7 @@
                         Scan Email
                     </a>
 
-                {% else %}
+                    {% else %}
 
                     <a href="{{ url_for('register') }}" class="btn primary">
                         Get Started →
@@ -51,262 +373,251 @@
                         Sign In
                     </a>
 
-                {% endif %}
-
-            </div>
-
-            <div class="trust">
-                <span>✓ AI-powered detection</span>
-                &nbsp; • &nbsp;
-                <span>✓ Fast email analysis</span>
-                &nbsp; • &nbsp;
-                <span>✓ Security insights</span>
-            </div>
-
-        </div>
-
-        <!-- SECURITY CARD -->
-
-        <div class="hero-card">
-
-            <div class="mail-top">
-                <div>
-                    <span class="eyebrow">MAILGUARD PROTECTION</span>
-                    <h2 style="margin-top:10px;">Security Center</h2>
+                    {% endif %}
                 </div>
 
-                <div class="shield">🛡️</div>
-            </div>
-
-            <div class="panel">
-
-                <p class="muted">AI EMAIL ANALYSIS</p>
-
-                <h2 style="margin:12px 0;color:#8f82ff;">
-                    Smart Detection
-                </h2>
-
-                <div class="scan-line"></div>
-
-                <p class="muted">
-                    Intelligent machine learning checks email content
-                    for suspicious patterns.
-                </p>
-
-            </div>
-
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:15px;margin-top:20px;">
-
-                <div class="panel">
-                    <div style="font-size:25px;">📧</div>
-                    <h3>Email Scanner</h3>
-                    <p class="muted">Analyze messages</p>
-                </div>
-
-                <div class="panel">
-                    <div style="font-size:25px;">🔍</div>
-                    <h3>Threat Analysis</h3>
-                    <p class="muted">Check suspicious content</p>
+                <div class="trust">
+                    <span>✓ AI-powered detection</span>
+                    <span>✓ Email analysis</span>
+                    <span>✓ Security insights</span>
                 </div>
 
             </div>
 
+            <!-- SECURITY VISUAL -->
+
+            <div class="hero-card">
+
+                <div class="mail-top">
+                    <div>
+                        <span class="eyebrow">MAILGUARD PROTECTION</span>
+                        <h2 style="margin-top:10px;">Security Center</h2>
+                        <p class="muted" style="font-size:13px;">
+                            Intelligent email monitoring
+                        </p>
+                    </div>
+
+                    <div class="shield">🛡️</div>
+                </div>
+
+                <div class="panel" style="padding:22px;">
+                    <div style="display:flex;justify-content:space-between;gap:10px;align-items:center;">
+                        <span class="muted">AI EMAIL ANALYSIS</span>
+                        <span class="security-label">
+                            <span class="status-dot"></span>Ready
+                        </span>
+                    </div>
+
+                    <h2 style="margin:18px 0;color:#a99aff;">
+                        Smart Detection
+                    </h2>
+
+                    <div class="scan-line"></div>
+
+                    <p class="muted" style="line-height:1.8;">
+                        Analyze email content, sender details and links
+                        to identify potential security warning signs.
+                    </p>
+                </div>
+
+                <div class="security-grid">
+
+                    <div class="security-item">
+                        <div class="security-icon">📧</div>
+                        <h3>Email Scanner</h3>
+                        <p class="muted" style="font-size:12px;">
+                            Analyze email messages
+                        </p>
+                    </div>
+
+                    <div class="security-item">
+                        <div class="security-icon">🔍</div>
+                        <h3>Threat Analysis</h3>
+                        <p class="muted" style="font-size:12px;">
+                            Review suspicious content
+                        </p>
+                    </div>
+
+                    <div class="security-item">
+                        <div class="security-icon">📊</div>
+                        <h3>Live Dashboard</h3>
+                        <p class="muted" style="font-size:12px;">
+                            View scan activity
+                        </p>
+                    </div>
+
+                    <div class="security-item">
+                        <div class="security-icon">🔐</div>
+                        <h3>Secure Account</h3>
+                        <p class="muted" style="font-size:12px;">
+                            Personal scan history
+                        </p>
+                    </div>
+
+                </div>
+            </div>
+
         </div>
+    </section>
 
-    </div>
+    <!-- FEATURES -->
 
-</section>
+    <section class="container section-block">
 
-
-<!-- FEATURES SECTION -->
-
-<section class="container">
-
-    <div style="text-align:center;margin-bottom:35px;">
-
-        <span class="eyebrow">OUR CAPABILITIES</span>
-
-        <h2 style="font-size:34px;margin:15px 0;">
-            Powerful Email Protection
-        </h2>
-
-        <p class="muted">
-            Advanced tools to help you understand email security risks.
-        </p>
-
-    </div>
-
-    <div class="feature-grid">
-
-        <div class="feature">
-
-            <div class="feature-icon">🤖</div>
-
-            <h3>AI Spam Detection</h3>
-
+        <div class="section-heading">
+            <span class="eyebrow">OUR CAPABILITIES</span>
+            <h2>Powerful Email Protection</h2>
             <p class="muted">
-                Machine learning analyzes email text and classifies
-                messages as spam or legitimate.
+                Understand email risks with intelligent analysis
+                and useful security tools.
             </p>
-
-        </div>
-
-        <div class="feature">
-
-            <div class="feature-icon">🎣</div>
-
-            <h3>Phishing Awareness</h3>
-
-            <p class="muted">
-                Identify suspicious links and warning signs
-                commonly associated with phishing.
-            </p>
-
-        </div>
-
-        <div class="feature">
-
-            <div class="feature-icon">⚡</div>
-
-            <h3>Fast Analysis</h3>
-
-            <p class="muted">
-                Analyze email messages and receive classification
-                results quickly.
-            </p>
-
-        </div>
-
-        <div class="feature">
-
-            <div class="feature-icon">📊</div>
-
-            <h3>Security Dashboard</h3>
-
-            <p class="muted">
-                View email scanning activity and useful
-                security statistics.
-            </p>
-
-        </div>
-
-        <div class="feature">
-
-            <div class="feature-icon">📁</div>
-
-            <h3>Scan History</h3>
-
-            <p class="muted">
-                Review previous email analysis results
-                from your account.
-            </p>
-
-        </div>
-
-        <div class="feature">
-
-            <div class="feature-icon">🔐</div>
-
-            <h3>Account Protection</h3>
-
-            <p class="muted">
-                Access your personal security dashboard
-                through your registered account.
-            </p>
-
-        </div>
-
-    </div>
-
-</section>
-
-
-<!-- HOW IT WORKS -->
-
-<section class="container">
-
-    <div class="panel" style="padding:40px;">
-
-        <div style="text-align:center;margin-bottom:35px;">
-
-            <span class="eyebrow">SIMPLE PROCESS</span>
-
-            <h2 style="font-size:32px;margin-top:12px;">
-                How MailGuard AI Works
-            </h2>
-
         </div>
 
         <div class="feature-grid">
 
-            <div class="feature">
-                <div class="feature-icon">01</div>
-                <h3>Enter Email</h3>
+            <div class="feature-card">
+                <div class="feature-icon">🤖</div>
+                <h3>AI Spam Detection</h3>
                 <p class="muted">
-                    Submit the email text you want to analyze.
+                    Machine learning analyzes email text and predicts
+                    whether a message is spam or legitimate.
                 </p>
             </div>
 
-            <div class="feature">
-                <div class="feature-icon">02</div>
-                <h3>AI Analysis</h3>
+            <div class="feature-card">
+                <div class="feature-icon">🎣</div>
+                <h3>Phishing Awareness</h3>
                 <p class="muted">
-                    The trained machine learning model analyzes
-                    the message.
+                    Review suspicious links and warning signs commonly
+                    associated with phishing attempts.
                 </p>
             </div>
 
-            <div class="feature">
-                <div class="feature-icon">03</div>
-                <h3>Get Results</h3>
+            <div class="feature-card">
+                <div class="feature-icon">⚡</div>
+                <h3>Fast Analysis</h3>
                 <p class="muted">
-                    View the predicted classification and
-                    available security warnings.
+                    Submit email information and receive an analysis
+                    result without complicated steps.
+                </p>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-icon">📊</div>
+                <h3>Security Dashboard</h3>
+                <p class="muted">
+                    View your total scans, spam detections and
+                    useful security statistics.
+                </p>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-icon">📁</div>
+                <h3>Scan History</h3>
+                <p class="muted">
+                    Access previously analyzed emails and review
+                    their saved results.
+                </p>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-icon">🛡️</div>
+                <h3>Risk Assessment</h3>
+                <p class="muted">
+                    Understand risk levels and review security
+                    warnings before trusting an email.
                 </p>
             </div>
 
         </div>
+    </section>
 
-    </div>
+    <!-- HOW IT WORKS -->
 
-</section>
+    <section class="container section-block">
 
+        <div class="process-panel">
 
-<!-- FINAL CALL TO ACTION -->
+            <div class="section-heading">
+                <span class="eyebrow">SIMPLE PROCESS</span>
+                <h2>How MailGuard AI Works</h2>
+                <p class="muted">
+                    Three simple steps to analyze an email.
+                </p>
+            </div>
 
-<section class="container">
+            <div class="feature-grid">
 
-    <div class="hero-card" style="text-align:center;padding:55px 25px;">
+                <div class="feature-card">
+                    <div class="step-number">01</div>
+                    <h3>Enter Email Details</h3>
+                    <p class="muted">
+                        Provide the sender, subject, email message
+                        and available links.
+                    </p>
+                </div>
 
-        <div style="font-size:45px;margin-bottom:15px;">🛡️</div>
+                <div class="feature-card">
+                    <div class="step-number">02</div>
+                    <h3>AI Analysis</h3>
+                    <p class="muted">
+                        The trained model and security checks examine
+                        the submitted email information.
+                    </p>
+                </div>
 
-        <span class="eyebrow">SECURE YOUR DIGITAL WORLD</span>
+                <div class="feature-card">
+                    <div class="step-number">03</div>
+                    <h3>View Results</h3>
+                    <p class="muted">
+                        Review the predicted category, confidence,
+                        risk level and security warnings.
+                    </p>
+                </div>
 
-        <h2 style="font-size:34px;margin:15px 0;">
-            Make Every Email Safer
-        </h2>
+            </div>
 
-        <p class="muted" style="max-width:600px;margin:0 auto 25px;">
-            Start using MailGuard AI to analyze messages,
-            recognize spam and understand suspicious email content.
-        </p>
+        </div>
+    </section>
 
-        {% if current_user.is_authenticated %}
+    <!-- CALL TO ACTION -->
+
+    <section class="container section-block">
+
+        <div class="cta-panel">
+
+            <div class="cta-icon">🛡️</div>
+
+            <span class="eyebrow">SECURE YOUR DIGITAL WORLD</span>
+
+            <h2 style="font-size:clamp(27px,4vw,38px);margin:15px 0;">
+                Make Every Email Safer
+            </h2>
+
+            <p class="muted">
+                Start using MailGuard AI to analyze messages,
+                recognize potential spam and understand suspicious
+                email content.
+            </p>
+
+            {% if current_user.is_authenticated %}
 
             <a href="{{ url_for('detect') }}" class="btn primary">
                 Scan an Email →
             </a>
 
-        {% else %}
+            {% else %}
 
             <a href="{{ url_for('register') }}" class="btn primary">
                 Create Free Account →
             </a>
 
-        {% endif %}
+            {% endif %}
 
-    </div>
+        </div>
 
-</section>
+    </section>
+
+</div>
 
 {% endblock %}

@@ -5,53 +5,116 @@
 
 {% block content %}
 
-<div class="container">
+<div class="dashboard-page">
 
-    <div class="page-head">
-        <p class="eyebrow">MAILGUARD AI OVERVIEW</p>
-        <h1>My Dashboard</h1>
-        <p>Welcome, {{ current_user.username }}. Here is your email security activity.</p>
-    </div>
-
-    <div class="stats">
-
-        <div class="stat panel">
-            <h3>Total Scans</h3>
-            <h1>{{ stats["total"] or 0 }}</h1>
-            <p>Emails analyzed</p>
+    <!-- Welcome Section -->
+    <section class="dashboard-welcome">
+        <div>
+            <span class="dashboard-label">🛡️ MAILGUARD AI SECURITY CENTER</span>
+            <h1>My Dashboard</h1>
+            <p>Welcome back, {{ current_user.username }}! Monitor your email security activity.</p>
         </div>
 
-        <div class="stat panel">
-            <h3>Spam Detected</h3>
-            <h1>{{ stats["spam"] or 0 }}</h1>
-            <p>Predicted as spam</p>
+        <a href="{{ url_for('detect') }}" class="dashboard-main-btn">
+            <span>＋</span> Scan New Email
+        </a>
+    </section>
+
+    <!-- Statistics -->
+    <section class="dashboard-stats">
+
+        <div class="dashboard-stat-card">
+            <div class="stat-icon purple">📧</div>
+            <p>Total Scans</p>
+            <h2>{{ stats["total"] or 0 }}</h2>
+            <span class="stat-description">Total emails analyzed</span>
         </div>
 
-        <div class="stat panel">
-            <h3>Not Classified as Spam</h3>
-            <h1>{{ stats["safe"] or 0 }}</h1>
-            <p>Not predicted as spam</p>
+        <div class="dashboard-stat-card">
+            <div class="stat-icon red">🚨</div>
+            <p>Spam Detected</p>
+            <h2>{{ stats["spam"] or 0 }}</h2>
+            <span class="stat-description">Emails predicted as spam</span>
         </div>
 
-    </div>
+        <div class="dashboard-stat-card">
+            <div class="stat-icon green">🛡️</div>
+            <p>Not Classified as Spam</p>
+            <h2>{{ stats["safe"] or 0 }}</h2>
+            <span class="stat-description">Emails not predicted as spam</span>
+        </div>
 
-    <div class="panel" style="padding:25px;margin-top:30px;">
+    </section>
 
-        <h2>Recent Email Scans</h2>
-        <p>Your latest email analysis records.</p>
+    <!-- Quick Actions -->
+    <section class="dashboard-actions">
+        <div class="dashboard-section-heading">
+            <div>
+                <span class="dashboard-label">QUICK ACCESS</span>
+                <h2>Security Tools</h2>
+                <p>Access your email protection tools.</p>
+            </div>
+        </div>
 
-        {% if rows %}
+        <div class="dashboard-action-grid">
 
-        <div style="overflow-x:auto;">
+            <a href="{{ url_for('detect') }}" class="dashboard-action-card">
+                <div class="action-icon">🔍</div>
+                <div>
+                    <h3>Email Scanner</h3>
+                    <p>Analyze sender, subject, message and links.</p>
+                </div>
+                <span class="action-arrow">→</span>
+            </a>
 
-            <table style="width:100%;border-collapse:collapse;">
+            <a href="{{ url_for('history') }}" class="dashboard-action-card">
+                <div class="action-icon">📋</div>
+                <div>
+                    <h3>Scan History</h3>
+                    <p>View your previous email scan records.</p>
+                </div>
+                <span class="action-arrow">→</span>
+            </a>
+
+            <a href="{{ url_for('report_pdf') }}" class="dashboard-action-card">
+                <div class="action-icon">📄</div>
+                <div>
+                    <h3>PDF Report</h3>
+                    <p>Download your email security report.</p>
+                </div>
+                <span class="action-arrow">→</span>
+            </a>
+
+        </div>
+    </section>
+
+    <!-- Recent Scans -->
+    <section class="dashboard-history">
+
+        <div class="dashboard-section-heading history-heading">
+            <div>
+                <span class="dashboard-label">ACTIVITY MONITOR</span>
+                <h2>Recent Email Scans</h2>
+                <p>Check your latest email analysis results.</p>
+            </div>
+
+            <a href="{{ url_for('history') }}" class="history-link">
+                View All History →
+            </a>
+        </div>
+
+        <div class="dashboard-table-wrapper">
+
+            {% if rows %}
+
+            <table class="dashboard-table">
 
                 <thead>
                     <tr>
                         <th>Sender</th>
                         <th>Subject</th>
                         <th>Category</th>
-                        <th>Risk</th>
+                        <th>Risk Level</th>
                         <th>Confidence</th>
                         <th>Date</th>
                     </tr>
@@ -62,12 +125,38 @@
                     {% for scan in rows %}
 
                     <tr>
-                        <td>{{ scan["sender_email"] or "Not provided" }}</td>
+                        <td class="sender-cell">
+                            <span class="sender-icon">✉</span>
+                            {{ scan["sender_email"] or "Not provided" }}
+                        </td>
+
                         <td>{{ scan["subject"] or "No subject" }}</td>
-                        <td>{{ scan["category"] or scan["prediction"]|upper }}</td>
-                        <td>{{ scan["risk_level"] }}</td>
-                        <td>{{ "%.1f"|format(scan["confidence"]) }}%</td>
-                        <td>{{ scan["created_at"][:16] }}</td>
+
+                        <td>
+                            <span class="category-text">
+                                {{ scan["category"] or scan["prediction"]|upper }}
+                            </span>
+                        </td>
+
+                        <td>
+                            {% set risk = (scan["risk_level"] or "Unknown")|lower %}
+
+                            <span class="risk-badge
+                                {% if risk == 'high' %}risk-high
+                                {% elif risk == 'medium' %}risk-medium
+                                {% elif risk == 'low' %}risk-low
+                                {% else %}risk-unknown{% endif %}">
+                                {{ scan["risk_level"] or "Unknown" }}
+                            </span>
+                        </td>
+
+                        <td>
+                            {{ "%.1f"|format(scan["confidence"] or 0) }}%
+                        </td>
+
+                        <td class="date-cell">
+                            {{ scan["created_at"][:16] if scan["created_at"] else "N/A" }}
+                        </td>
                     </tr>
 
                     {% endfor %}
@@ -76,32 +165,437 @@
 
             </table>
 
-        </div>
+            {% else %}
 
-        {% else %}
+            <div class="dashboard-empty">
+                <div class="empty-icon">📭</div>
+                <h3>No Email Scans Yet</h3>
+                <p>Your email security activity will appear here after your first scan.</p>
+                <a href="{{ url_for('detect') }}" class="dashboard-main-btn">
+                    Start Your First Scan →
+                </a>
+            </div>
 
-        <p>No email scans available yet. Start by analyzing an email.</p>
-
-        {% endif %}
-
-        <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:25px;">
-
-            <a href="{{ url_for('detect') }}" class="btn primary">
-                + Scan New Email
-            </a>
-
-            <a href="{{ url_for('history') }}" class="btn ghost">
-                View All History
-            </a>
-
-            <a href="{{ url_for('report_pdf') }}" class="btn ghost">
-                Download PDF Report
-            </a>
+            {% endif %}
 
         </div>
 
-    </div>
+    </section>
+
+    <!-- Bottom Information -->
+    <section class="dashboard-security-note">
+        <div class="security-note-icon">🔐</div>
+        <div>
+            <h3>Your Email Security Matters</h3>
+            <p>Always verify unknown senders and avoid opening suspicious links or attachments. Automated scan results are predictions, not a guarantee that an email is safe.</p>
+        </div>
+    </section>
 
 </div>
+
+<style>
+
+/* Dashboard Main */
+
+.dashboard-page {
+    width: 100%;
+    max-width: 1250px;
+    margin: 0 auto;
+}
+
+.dashboard-page section {
+    margin-bottom: 65px;
+}
+
+/* Welcome */
+
+.dashboard-welcome {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 30px;
+    padding: 45px;
+    border-radius: 22px;
+    background: linear-gradient(120deg, #171e3c, #202b55);
+    border: 1px solid rgba(140,150,255,.2);
+    margin-bottom: 45px !important;
+}
+
+.dashboard-label {
+    color: #929bff;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    display: inline-block;
+    margin-bottom: 16px;
+}
+
+.dashboard-welcome h1 {
+    margin-bottom: 12px;
+    font-size: 38px;
+}
+
+.dashboard-welcome p {
+    margin: 0;
+    font-size: 15px;
+}
+
+/* Main Button */
+
+.dashboard-main-btn {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    padding: 15px 23px;
+    border-radius: 12px;
+    text-decoration: none;
+    color: white;
+    font-size: 14px;
+    font-weight: 700;
+    white-space: nowrap;
+    background: linear-gradient(135deg,#695cff,#398cff);
+    box-shadow: 0 8px 25px rgba(75,100,255,.2);
+    transition: .3s;
+}
+
+.dashboard-main-btn:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 30px rgba(75,100,255,.35);
+}
+
+/* Statistics */
+
+.dashboard-stats {
+    display: grid;
+    grid-template-columns: repeat(3,minmax(0,1fr));
+    gap: 28px;
+    margin-bottom: 70px !important;
+}
+
+.dashboard-stat-card {
+    padding: 30px;
+    min-height: 205px;
+    background: #141e35;
+    border: 1px solid rgba(255,255,255,.09);
+    border-radius: 18px;
+    transition: .3s;
+}
+
+.dashboard-stat-card:hover {
+    transform: translateY(-6px);
+    border-color: #777cff;
+}
+
+.stat-icon {
+    width: 48px;
+    height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 13px;
+    font-size: 23px;
+    margin-bottom: 22px;
+}
+
+.stat-icon.purple {
+    background: rgba(124,100,255,.15);
+}
+
+.stat-icon.red {
+    background: rgba(255,75,100,.15);
+}
+
+.stat-icon.green {
+    background: rgba(35,220,150,.15);
+}
+
+.dashboard-stat-card p {
+    margin-bottom: 8px;
+    font-size: 14px;
+}
+
+.dashboard-stat-card h2 {
+    font-size: 36px;
+    margin-bottom: 8px;
+    color: white;
+}
+
+.stat-description {
+    font-size: 12px;
+    color: #8392b1;
+}
+
+/* Section Heading */
+
+.dashboard-section-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    margin-bottom: 30px;
+}
+
+.dashboard-section-heading h2 {
+    font-size: 27px;
+    margin-bottom: 7px;
+}
+
+.dashboard-section-heading p {
+    margin: 0;
+    font-size: 14px;
+}
+
+/* Quick Actions */
+
+.dashboard-action-grid {
+    display: grid;
+    grid-template-columns: repeat(3,minmax(0,1fr));
+    gap: 25px;
+}
+
+.dashboard-action-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    min-height: 195px;
+    padding: 28px;
+    background: #141e35;
+    border: 1px solid rgba(255,255,255,.09);
+    border-radius: 17px;
+    text-decoration: none;
+    transition: .3s;
+}
+
+.dashboard-action-card:hover {
+    transform: translateY(-5px);
+    border-color: #777cff;
+    background: #1a2745;
+}
+
+.action-icon {
+    width: 48px;
+    height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 23px;
+    border-radius: 13px;
+    background: rgba(115,115,255,.15);
+}
+
+.dashboard-action-card h3 {
+    color: white;
+    margin-bottom: 8px;
+    font-size: 18px;
+}
+
+.dashboard-action-card p {
+    font-size: 13px;
+    margin: 0;
+    line-height: 1.7;
+}
+
+.action-arrow {
+    position: absolute;
+    right: 25px;
+    top: 25px;
+    font-size: 23px;
+    color: #8e9aff;
+}
+
+/* History */
+
+.dashboard-history {
+    padding: 35px;
+    border: 1px solid rgba(255,255,255,.09);
+    border-radius: 20px;
+    background: #111b31;
+}
+
+.history-heading {
+    margin-bottom: 30px;
+}
+
+.history-link {
+    color: #929bff;
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.history-link:hover {
+    color: white;
+}
+
+/* Table */
+
+.dashboard-table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.dashboard-table {
+    width: 100%;
+    min-width: 850px;
+    border-collapse: collapse;
+}
+
+.dashboard-table th {
+    padding: 18px 16px;
+    color: #aebaff;
+    background: #1a2745;
+    text-align: left;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.dashboard-table td {
+    padding: 20px 16px;
+    border-bottom: 1px solid rgba(255,255,255,.07);
+    color: #c5cee0;
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+.dashboard-table tr:hover td {
+    background: rgba(120,130,255,.06);
+}
+
+.sender-cell {
+    color: white !important;
+}
+
+.sender-icon {
+    margin-right: 8px;
+    color: #929bff;
+}
+
+/* Risk Badges */
+
+.risk-badge {
+    display: inline-block;
+    padding: 6px 12px;
+    border-radius: 30px;
+    font-size: 11px;
+    font-weight: 800;
+}
+
+.risk-high {
+    color: #ff8292;
+    background: rgba(255,70,90,.13);
+}
+
+.risk-medium {
+    color: #ffcb72;
+    background: rgba(255,180,50,.13);
+}
+
+.risk-low {
+    color: #63e3ae;
+    background: rgba(40,210,140,.13);
+}
+
+.risk-unknown {
+    color: #b5c0d5;
+    background: rgba(180,190,210,.12);
+}
+
+.category-text {
+    color: #aab4ff;
+    font-weight: 700;
+}
+
+/* Empty State */
+
+.dashboard-empty {
+    text-align: center;
+    padding: 65px 20px;
+}
+
+.empty-icon {
+    font-size: 55px;
+    margin-bottom: 20px;
+}
+
+.dashboard-empty h3 {
+    color: white;
+    margin-bottom: 12px;
+}
+
+.dashboard-empty p {
+    margin-bottom: 25px;
+}
+
+/* Security Note */
+
+.dashboard-security-note {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    padding: 28px;
+    border-radius: 16px;
+    background: rgba(70,100,200,.10);
+    border: 1px solid rgba(120,140,255,.18);
+}
+
+.security-note-icon {
+    font-size: 35px;
+}
+
+.dashboard-security-note h3 {
+    margin-bottom: 8px;
+}
+
+.dashboard-security-note p {
+    margin: 0;
+    font-size: 13px;
+}
+
+/* Responsive */
+
+@media(max-width: 900px) {
+    .dashboard-stats,
+    .dashboard-action-grid {
+        grid-template-columns: repeat(2,minmax(0,1fr));
+    }
+
+    .dashboard-welcome {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+}
+
+@media(max-width: 600px) {
+    .dashboard-welcome {
+        padding: 28px 22px;
+    }
+
+    .dashboard-welcome h1 {
+        font-size: 30px;
+    }
+
+    .dashboard-stats,
+    .dashboard-action-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .dashboard-history {
+        padding: 20px;
+    }
+
+    .dashboard-section-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .dashboard-security-note {
+        align-items: flex-start;
+    }
+}
+
+</style>
 
 {% endblock %}

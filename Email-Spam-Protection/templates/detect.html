@@ -5,46 +5,74 @@
 
 {% block content %}
 
-<div class="container" style="max-width:1000px;margin:40px auto;">
+<div class="scanner-page">
 
-    <div class="page-head">
-        <p class="eyebrow">MAILGUARD AI SECURITY CENTER</p>
+    <!-- Header -->
+    <div class="scanner-heading">
+        <span class="scanner-eyebrow">🛡️ MAILGUARD AI SECURITY CENTER</span>
         <h1>Complete Email Scanner</h1>
-        <p>Analyze the sender, subject, message and link in one scan.</p>
+        <p>Analyze the sender, subject, message and links to identify potential email threats.</p>
     </div>
 
-    <div class="panel" style="padding:30px;margin-top:25px;">
+    <!-- Scanner Form -->
+    <div class="scanner-card">
 
-        <form method="POST" action="{{ url_for('detect') }}">
+        <div class="scanner-card-header">
+            <div class="scanner-header-icon">🔍</div>
+            <div>
+                <h2>Email Analysis</h2>
+                <p>Enter the email details below for security analysis.</p>
+            </div>
+        </div>
 
-            <div style="margin-bottom:24px;">
-                <label for="sender_email"><strong>1. Sender Email Address</strong></label>
+        <form method="POST" action="{{ url_for('detect') }}" class="email-form">
+
+            <!-- Sender -->
+            <div class="form-section">
+                <label for="sender_email">
+                    <span class="field-number">01</span>
+                    Sender Email Address
+                </label>
+
                 <input
                     type="email"
                     id="sender_email"
                     name="sender_email"
-                    value="{{ sender_email }}"
+                    value="{{ sender_email or '' }}"
                     placeholder="example@gmail.com"
                     maxlength="254"
-                    style="width:100%;box-sizing:border-box;padding:15px;margin-top:10px;"
                 >
+
+                <small>Enter the email address of the sender.</small>
             </div>
 
-            <div style="margin-bottom:24px;">
-                <label for="subject"><strong>2. Email Subject</strong></label>
+            <!-- Subject -->
+            <div class="form-section">
+                <label for="subject">
+                    <span class="field-number">02</span>
+                    Email Subject
+                </label>
+
                 <input
                     type="text"
                     id="subject"
                     name="subject"
-                    value="{{ subject }}"
+                    value="{{ subject or '' }}"
                     placeholder="Enter the email subject"
                     maxlength="200"
-                    style="width:100%;box-sizing:border-box;padding:15px;margin-top:10px;"
                 >
+
+                <small>Check for suspicious or misleading subject lines.</small>
             </div>
 
-            <div style="margin-bottom:24px;">
-                <label for="content"><strong>3. Email Message</strong></label>
+            <!-- Message -->
+            <div class="form-section">
+                <label for="content">
+                    <span class="field-number">03</span>
+                    Email Message
+                    <span class="required-label">Required</span>
+                </label>
+
                 <textarea
                     id="content"
                     name="content"
@@ -52,87 +80,151 @@
                     maxlength="20000"
                     required
                     placeholder="Paste the complete email message here..."
-                    style="width:100%;box-sizing:border-box;padding:18px;margin-top:10px;min-height:220px;"
-                >{{ email_content }}</textarea>
+                >{{ email_content or '' }}</textarea>
 
-                <small id="char-count">0 / 20000 characters</small>
+                <div class="textarea-footer">
+                    <small>Paste the complete email content for better analysis.</small>
+                    <span id="char-count">0 / 20000</span>
+                </div>
             </div>
 
-            <div style="margin-bottom:24px;">
-                <label for="email_link"><strong>4. Email Link (Optional)</strong></label>
+            <!-- Link -->
+            <div class="form-section">
+                <label for="email_link">
+                    <span class="field-number">04</span>
+                    Email Link
+                    <span class="optional-label">Optional</span>
+                </label>
+
                 <input
                     type="url"
                     id="email_link"
                     name="email_link"
-                    value="{{ email_link }}"
+                    value="{{ email_link or '' }}"
                     placeholder="https://example.com"
                     maxlength="2000"
-                    style="width:100%;box-sizing:border-box;padding:15px;margin-top:10px;"
                 >
+
+                <small>Provide a suspicious link if the email contains one. Do not open it.</small>
             </div>
 
-            <button
-                type="submit"
-                class="btn primary"
-                style="padding:15px 28px;cursor:pointer;"
-            >
-                🔍 Analyze Complete Email
-            </button>
+            <!-- Submit -->
+            <div class="scanner-submit-area">
+                <button type="submit" class="analyze-button">
+                    <span>🔍</span>
+                    Analyze Complete Email
+                    <span class="button-arrow">→</span>
+                </button>
+
+                <p>🔒 Your scan is processed by MailGuard AI.</p>
+            </div>
 
         </form>
 
     </div>
 
+    <!-- Results -->
     {% if result %}
 
-    <div class="panel" style="padding:30px;margin-top:30px;">
+    <div class="result-card">
 
-        <p class="eyebrow">ANALYSIS COMPLETED</p>
-        <h2>Email Security Report</h2>
+        <div class="result-heading">
+            <div>
+                <span class="scanner-eyebrow">ANALYSIS COMPLETED</span>
+                <h2>Email Security Report</h2>
+                <p>Review the results of your email security analysis.</p>
+            </div>
 
-        <h1>{{ result.category|upper }}</h1>
+            <div class="result-status-icon">🛡️</div>
+        </div>
 
-        <p><strong>ML Prediction:</strong> {{ result.prediction|upper }}</p>
-        <p><strong>Risk Level:</strong> {{ result.risk }}</p>
-        <p><strong>Model Confidence:</strong> {{ result.confidence }}%</p>
+        <div class="result-category">
+            <span>DETECTED CATEGORY</span>
+            <h1>{{ result.category|upper }}</h1>
+            <p>Machine learning prediction: {{ result.prediction|upper }}</p>
+        </div>
 
-        <hr>
+        <!-- Result Statistics -->
+        <div class="result-stats">
 
-        <h3>Sender Email</h3>
-        <p>{{ sender_email or "Not provided" }}</p>
+            <div class="result-stat">
+                <span>Risk Level</span>
+                <h3>{{ result.risk or "Unknown" }}</h3>
+            </div>
 
-        <h3>Subject</h3>
-        <p>{{ subject or "Not provided" }}</p>
+            <div class="result-stat">
+                <span>Model Confidence</span>
+                <h3>{{ result.confidence }}%</h3>
+            </div>
 
-        <h3>Security Warnings</h3>
+        </div>
 
-        {% if result.warnings %}
-            {% for warning in result.warnings %}
-                <p>⚠️ {{ warning }}</p>
-            {% endfor %}
-        {% else %}
-            <p>No sender or URL rule warnings detected.</p>
-        {% endif %}
+        <!-- Email Details -->
+        <div class="result-details">
+            <h3>📧 Analyzed Email Details</h3>
 
-        <h3>Suspicious URLs</h3>
+            <div class="detail-row">
+                <span>Sender</span>
+                <strong>{{ sender_email or "Not provided" }}</strong>
+            </div>
 
-        {% if result.suspicious %}
-            {% for url in result.suspicious %}
-                <p style="overflow-wrap:anywhere;">{{ url }}</p>
-            {% endfor %}
-        {% else %}
-            <p>No suspicious URLs detected by the URL checks.</p>
-        {% endif %}
+            <div class="detail-row">
+                <span>Subject</span>
+                <strong>{{ subject or "Not provided" }}</strong>
+            </div>
+        </div>
 
-        <p class="muted">
-            This is an automated estimate, not a guarantee that an email is
-            genuine or safe. Do not open unexpected links or share passwords
-            and OTPs.
-        </p>
+        <!-- Warnings -->
+        <div class="result-details">
+            <h3>⚠️ Security Warnings</h3>
 
-        <a href="{{ url_for('history') }}" class="btn primary">
-            View Saved History
-        </a>
+            {% if result.warnings %}
+                <div class="warning-list">
+                    {% for warning in result.warnings %}
+                        <div class="warning-item">
+                            <span>⚠</span>
+                            {{ warning }}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p>No sender or URL rule warnings detected.</p>
+            {% endif %}
+        </div>
+
+        <!-- Suspicious URLs -->
+        <div class="result-details">
+            <h3>🔗 Suspicious URLs</h3>
+
+            {% if result.suspicious %}
+                {% for url in result.suspicious %}
+                    <div class="suspicious-url">
+                        {{ url }}
+                    </div>
+                {% endfor %}
+            {% else %}
+                <p>No suspicious URLs detected by the URL checks.</p>
+            {% endif %}
+        </div>
+
+        <div class="result-disclaimer">
+            <strong>Security Notice</strong>
+            <p>
+                This automated result is an estimate, not a guarantee that
+                an email is genuine or safe. Avoid opening unexpected links
+                and never share passwords or OTPs.
+            </p>
+        </div>
+
+        <div class="result-actions">
+            <a href="{{ url_for('history') }}" class="analyze-button">
+                View Saved History →
+            </a>
+
+            <a href="{{ url_for('detect') }}" class="secondary-button">
+                Scan Another Email
+            </a>
+        </div>
 
     </div>
 
@@ -140,18 +232,471 @@
 
 </div>
 
+<style>
+
+/* Main Scanner */
+
+.scanner-page {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding-bottom: 50px;
+}
+
+.scanner-heading {
+    text-align: center;
+    margin-bottom: 45px;
+}
+
+.scanner-eyebrow {
+    color: #929bff;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    display: inline-block;
+    margin-bottom: 15px;
+}
+
+.scanner-heading h1 {
+    font-size: clamp(30px, 4vw, 43px);
+    margin-bottom: 15px;
+}
+
+.scanner-heading p {
+    max-width: 650px;
+    margin: auto;
+    font-size: 15px;
+}
+
+/* Scanner Card */
+
+.scanner-card,
+.result-card {
+    background: #121d35;
+    border: 1px solid rgba(255,255,255,.1);
+    border-radius: 22px;
+    padding: 40px;
+    margin-bottom: 40px;
+    box-shadow: 0 20px 60px rgba(0,0,0,.2);
+}
+
+.scanner-card-header {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding-bottom: 28px;
+    margin-bottom: 35px;
+    border-bottom: 1px solid rgba(255,255,255,.09);
+}
+
+.scanner-header-icon {
+    width: 55px;
+    height: 55px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 15px;
+    font-size: 25px;
+    background: rgba(112,105,255,.17);
+}
+
+.scanner-card-header h2 {
+    margin-bottom: 5px;
+    font-size: 23px;
+}
+
+.scanner-card-header p {
+    margin: 0;
+    font-size: 13px;
+}
+
+/* Form Sections */
+
+.form-section {
+    margin-bottom: 32px;
+}
+
+.form-section label {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 13px;
+    color: #edf1ff;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.field-number {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    color: #aab0ff;
+    background: rgba(112,105,255,.16);
+    font-size: 11px;
+}
+
+.required-label,
+.optional-label {
+    font-size: 10px;
+    padding: 5px 9px;
+    border-radius: 20px;
+}
+
+.required-label {
+    color: #ff9ca8;
+    background: rgba(255,80,100,.12);
+}
+
+.optional-label {
+    color: #91c9ff;
+    background: rgba(60,150,255,.12);
+}
+
+.form-section input,
+.form-section textarea {
+    width: 100%;
+    padding: 17px 19px;
+    background: #0b1428;
+    border: 1px solid rgba(255,255,255,.12);
+    border-radius: 12px;
+    color: white;
+    font-size: 14px;
+    outline: none;
+    transition: .3s;
+    box-sizing: border-box;
+}
+
+.form-section input:focus,
+.form-section textarea:focus {
+    border-color: #8185ff;
+    box-shadow: 0 0 0 4px rgba(115,110,255,.12);
+}
+
+.form-section input::placeholder,
+.form-section textarea::placeholder {
+    color: #75839f;
+}
+
+.form-section textarea {
+    min-height: 240px;
+    resize: vertical;
+    line-height: 1.8;
+}
+
+.form-section small {
+    display: block;
+    margin-top: 10px;
+    color: #8290aa;
+    font-size: 11px;
+}
+
+.textarea-footer {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.textarea-footer span {
+    margin-top: 10px;
+    color: #929bff;
+    font-size: 11px;
+}
+
+/* Submit */
+
+.scanner-submit-area {
+    margin-top: 40px;
+    padding-top: 28px;
+    border-top: 1px solid rgba(255,255,255,.09);
+}
+
+.analyze-button,
+.secondary-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    min-height: 52px;
+    padding: 14px 25px;
+    border-radius: 12px;
+    border: none;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: .3s;
+}
+
+.analyze-button {
+    color: white;
+    background: linear-gradient(120deg,#695cff,#358cff);
+    box-shadow: 0 8px 25px rgba(75,100,255,.2);
+}
+
+.analyze-button:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 30px rgba(75,100,255,.35);
+}
+
+.button-arrow {
+    font-size: 19px;
+}
+
+.scanner-submit-area p {
+    font-size: 11px;
+    margin-top: 18px;
+}
+
+/* Result Card */
+
+.result-card {
+    animation: resultAppear .5s ease;
+}
+
+@keyframes resultAppear {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.result-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    margin-bottom: 30px;
+}
+
+.result-heading h2 {
+    margin-bottom: 8px;
+}
+
+.result-heading p {
+    margin: 0;
+    font-size: 13px;
+}
+
+.result-status-icon {
+    font-size: 42px;
+}
+
+.result-category {
+    padding: 30px;
+    border-radius: 16px;
+    background: rgba(110,110,255,.12);
+    border: 1px solid rgba(140,140,255,.2);
+    margin-bottom: 25px;
+}
+
+.result-category span {
+    color: #a9adff;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+}
+
+.result-category h1 {
+    font-size: 32px;
+    margin: 13px 0;
+    overflow-wrap: anywhere;
+}
+
+.result-category p {
+    margin: 0;
+    font-size: 13px;
+}
+
+/* Result Statistics */
+
+.result-stats {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 20px;
+    margin-bottom: 30px;
+}
+
+.result-stat {
+    padding: 25px;
+    border-radius: 14px;
+    background: #1a2745;
+}
+
+.result-stat span {
+    color: #a5b1cc;
+    font-size: 12px;
+}
+
+.result-stat h3 {
+    margin: 10px 0 0;
+    font-size: 25px;
+}
+
+/* Result Details */
+
+.result-details {
+    padding: 25px 0;
+    border-top: 1px solid rgba(255,255,255,.09);
+}
+
+.result-details h3 {
+    margin-bottom: 20px;
+}
+
+.detail-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 14px 0;
+    border-bottom: 1px solid rgba(255,255,255,.06);
+}
+
+.detail-row span {
+    color: #93a0bc;
+    font-size: 13px;
+}
+
+.detail-row strong {
+    color: white;
+    font-size: 13px;
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+
+/* Warnings */
+
+.warning-list {
+    display: grid;
+    gap: 12px;
+}
+
+.warning-item {
+    padding: 15px;
+    border-radius: 10px;
+    color: #ffcc88;
+    background: rgba(255,170,50,.09);
+    border: 1px solid rgba(255,170,50,.15);
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
+.warning-item span {
+    margin-right: 10px;
+}
+
+/* Suspicious URL */
+
+.suspicious-url {
+    padding: 15px;
+    margin-bottom: 12px;
+    border-radius: 10px;
+    background: rgba(255,70,90,.09);
+    border: 1px solid rgba(255,70,90,.15);
+    color: #ff9ca8;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
+/* Disclaimer */
+
+.result-disclaimer {
+    padding: 20px;
+    margin-top: 15px;
+    border-radius: 12px;
+    background: rgba(80,130,255,.09);
+    border: 1px solid rgba(100,140,255,.15);
+}
+
+.result-disclaimer strong {
+    color: #aab4ff;
+}
+
+.result-disclaimer p {
+    font-size: 12px;
+    margin: 8px 0 0;
+}
+
+/* Result Buttons */
+
+.result-actions {
+    display: flex;
+    gap: 15px;
+    flex-wrap: wrap;
+    margin-top: 28px;
+}
+
+.secondary-button {
+    color: #c5d0e8;
+    border: 1px solid rgba(255,255,255,.15);
+    background: #1a2745;
+}
+
+.secondary-button:hover {
+    border-color: #8185ff;
+    transform: translateY(-3px);
+}
+
+/* Responsive */
+
+@media(max-width: 650px) {
+    .scanner-card,
+    .result-card {
+        padding: 23px;
+    }
+
+    .scanner-heading h1 {
+        font-size: 30px;
+    }
+
+    .result-stats {
+        grid-template-columns: 1fr;
+    }
+
+    .detail-row {
+        flex-direction: column;
+        gap: 7px;
+    }
+
+    .detail-row strong {
+        text-align: left;
+    }
+
+    .result-actions {
+        flex-direction: column;
+    }
+
+    .result-actions a {
+        width: 100%;
+        box-sizing: border-box;
+    }
+}
+
+</style>
+
 <script>
 document.addEventListener("DOMContentLoaded", function () {
+
     const message = document.getElementById("content");
     const counter = document.getElementById("char-count");
 
-    function updateCounter() {
-        counter.textContent =
-            message.value.length + " / 20000 characters";
+    if (message && counter) {
+
+        function updateCounter() {
+            counter.textContent =
+                message.value.length + " / 20000 characters";
+        }
+
+        message.addEventListener("input", updateCounter);
+        updateCounter();
     }
 
-    message.addEventListener("input", updateCounter);
-    updateCounter();
 });
 </script>
 

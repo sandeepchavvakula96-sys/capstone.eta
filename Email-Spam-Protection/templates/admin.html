@@ -1,133 +1,102 @@
 
 {% extends "base.html" %}
-
 {% block title %}Admin Dashboard | MailGuard AI{% endblock %}
 
 {% block content %}
-<section class="page-head">
-    <div>
+<div class="container">
+
+    <div class="page-head">
         <p class="eyebrow">ADMIN CONTROL CENTER</p>
         <h1>Admin Dashboard</h1>
-        <p class="muted">Monitor users and email security activity.</p>
-    </div>
-    <span class="admin-label">ADMIN ACCESS</span>
-</section>
-
-<section class="stats">
-    <div class="stat">
-        <span class="stat-label">Total Users</span>
-        <h2>{{ total_users|default(0) }}</h2>
-        <p class="muted">Registered accounts</p>
+        <p>Monitor registered users and email scanning activity.</p>
     </div>
 
-    <div class="stat">
-        <span class="stat-label">Total Scans</span>
-        <h2>{{ total_scans|default(0) }}</h2>
-        <p class="muted">Emails analyzed</p>
-    </div>
+    <div class="stats">
 
-    <div class="stat">
-        <span class="stat-label">Spam Detected</span>
-        <h2 class="red">{{ spam_count|default(0) }}</h2>
-        <p class="muted">Potential spam emails</p>
-    </div>
-
-    <div class="stat">
-        <span class="stat-label">Safe Emails</span>
-        <h2 class="green">{{ ham_count|default(0) }}</h2>
-        <p class="muted">Emails classified as safe</p>
-    </div>
-</section>
-
-<section class="panel admin-panel">
-    <div class="panel-head">
-        <div>
-            <h2>Registered Users</h2>
-            <p class="muted">Accounts created in MailGuard AI</p>
+        <div class="stat panel">
+            <h3>Total Users</h3>
+            <h1>{{ user_count }}</h1>
         </div>
-    </div>
 
-    {% if users %}
-    <div class="table-wrap">
-        <table>
-            <thead>
-                <tr>
-                    <th>#</th>
-                    <th>Username</th>
-                    <th>Email</th>
-                    <th>Account Type</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for user in users %}
-                <tr>
-                    <td>{{ loop.index }}</td>
-                    <td>{{ user.username }}</td>
-                    <td>{{ user.email }}</td>
-                    <td>
-                        {% if user.is_admin %}
-                            <span class="admin-label">Admin</span>
-                        {% else %}
-                            <span class="status-badge safe-status">User</span>
-                        {% endif %}
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
-    {% else %}
-    <div class="empty">
-        <h3>No users found</h3>
-        <p class="muted">Registered accounts will appear here.</p>
-    </div>
-    {% endif %}
-</section>
-
-<section class="panel admin-panel">
-    <div class="panel-head">
-        <div>
-            <h2>Recent Email Scans</h2>
-            <p class="muted">Latest activity across the application</p>
+        <div class="stat panel">
+            <h3>Total Scans</h3>
+            <h1>{{ scan_count }}</h1>
         </div>
+
+        <div class="stat panel">
+            <h3>Spam Detected</h3>
+            <h1>{{ spam_count }}</h1>
+        </div>
+
     </div>
 
-    {% if recent_scans %}
-    <div class="table-wrap">
-        <table>
-            <thead>
-                <tr>
-                    <th>#</th>
-                    <th>Email Content</th>
-                    <th>Prediction</th>
-                    <th>Date</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for scan in recent_scans %}
-                <tr>
-                    <td>{{ loop.index }}</td>
-                    <td class="history-text">
-                        {{ scan.email_text or scan.text or 'No content' }}
-                    </td>
-                    <td>
-                        {% set prediction = scan.prediction or scan.result or 'Unknown' %}
-                        {% if prediction|lower == 'spam' %}
-                            <span class="status-badge spam-status">Spam</span>
-                        {% else %}
-                            <span class="status-badge safe-status">{{ prediction }}</span>
-                        {% endif %}
-                    </td>
-                    <td>{{ scan.created_at or 'N/A' }}</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+    <div class="panel" style="padding:25px;margin-top:25px;">
+        <h2>Registered Users</h2>
+
+        {% if users %}
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Username</th>
+                        <th>Email</th>
+                        <th>Total Scans</th>
+                        <th>Joined</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for user in users %}
+                    <tr>
+                        <td>{{ user["id"] }}</td>
+                        <td>{{ user["username"] }}</td>
+                        <td>{{ user["email"] }}</td>
+                        <td>{{ user["scans"] }}</td>
+                        <td>{{ user["created_at"][:10] }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+            <p>No registered users found.</p>
+        {% endif %}
     </div>
-    {% else %}
-    <div class="empty">
-        <p class="muted">No scan activity available.</p>
+
+    <div class="panel" style="padding:25px;margin-top:25px;">
+        <h2>Recent Email Scans</h2>
+
+        {% if recent %}
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>User</th>
+                        <th>Subject</th>
+                        <th>Prediction</th>
+                        <th>Risk</th>
+                        <th>Date</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for scan in recent %}
+                    <tr>
+                        <td>{{ scan["username"] }}</td>
+                        <td>{{ scan["subject"] or "No Subject" }}</td>
+                        <td>{{ scan["prediction"]|upper }}</td>
+                        <td>{{ scan["risk_level"] }}</td>
+                        <td>{{ scan["created_at"][:16] }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+            <p>No email scans recorded.</p>
+        {% endif %}
     </div>
-    {% endif %}
-</section>
+
+</div>
 {% endblock %}

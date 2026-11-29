@@ -60,12 +60,15 @@ if not SECRET_KEY:
         "SECRET_KEY is missing. Configure it in Render Environment."
     )
 
+# Render provides HTTPS. Local development normally uses HTTP.
+IS_RENDER = os.environ.get("RENDER", "").lower() == "true"
+
 app.config.update(
     SECRET_KEY=SECRET_KEY,
 
     SESSION_COOKIE_NAME="mailguard_session",
     SESSION_COOKIE_HTTPONLY=True,
-    SESSION_COOKIE_SECURE=True,
+    SESSION_COOKIE_SECURE=IS_RENDER,
     SESSION_COOKIE_SAMESITE="Lax",
     SESSION_COOKIE_PATH="/",
 
@@ -1070,7 +1073,6 @@ def admin():
             WHERE category = 'Spam'
         """).fetchone()[0]
 
-        # Registered users with their individual scan counts
         users = conn.execute("""
             SELECT
                 users.id,
@@ -1086,7 +1088,6 @@ def admin():
             ORDER BY users.id DESC
         """).fetchall()
 
-        # Recent scans with names expected by admin.html
         recent_scans = conn.execute("""
             SELECT
                 scans.*,
@@ -1107,31 +1108,46 @@ def admin():
 
     return render_template(
         "admin.html",
-
-        # Names expected by your admin.html
         user_count=total_users,
         scan_count=total_scans,
         spam_count=spam_scans,
         users=users,
         recent=recent_scans,
-
-        # Original names retained
         total_users=total_users,
         total_scans=total_scans,
         spam_scans=spam_scans,
         recent_scans=recent_scans
     )
 
+
 # ==================================================
-# 20. CSRF ERROR HANDLER
+# 20. CSRF ERROR HANDLER WITH DIAGNOSTICS
 # ==================================================
 
 @app.errorhandler(CSRFError)
 def handle_csrf_error(error):
 
+    token_present = bool(
+        request.form.get("csrf_token")
+        or request.headers.get("X-CSRFToken")
+        or request.headers.get("X-CSRF-Token")
+    )
+
+    cookie_present = bool(
+        request.cookies.get(
+            app.config["SESSION_COOKIE_NAME"]
+        )
+    )
+
     app.logger.warning(
-        "CSRF validation failed: %s",
-        error.description
+        "CSRF validation failed: %s | Method: %s | "
+        "Path: %s | Form token present: %s | "
+        "Session cookie present: %s",
+        error.description,
+        request.method,
+        request.path,
+        token_present,
+        cookie_present
     )
 
     return render_template(

@@ -5,198 +5,58 @@
 
 {% block content %}
 
-<section class="container scanner-page">
-
-    <div class="page-head">
-        <span class="eyebrow">AI-POWERED EMAIL ANALYSIS</span>
+<section class="page-head">
+    <div>
+        <p class="eyebrow">AI-POWERED EMAIL ANALYSIS</p>
         <h1>Email Security Scanner 🛡️</h1>
         <p class="muted">
-            Analyze email content using our machine learning model
-            to identify spam and suspicious messages.
+            Analyze email content using our machine learning model.
         </p>
     </div>
-
-    <div class="scanner-grid">
-
-        <!-- EMAIL INPUT -->
-        <div class="panel scanner-panel">
-
-            <div class="panel-head">
-                <div>
-                    <span class="eyebrow">NEW ANALYSIS</span>
-                    <h2>Enter Email Content</h2>
-                </div>
-                <span class="scanner-icon">📨</span>
-            </div>
-
-            <form method="POST" action="{{ url_for('detect') }}">
-
-                <label for="email_text">Email Message</label>
-
-                <textarea
-                    id="email_text"
-                    name="email_text"
-                    rows="11"
-                    maxlength="15000"
-                    placeholder="Paste your email message here...
-
-Example:
-Congratulations! You have received a special offer.
-Click the link to learn more."
-                    required
-                >{{ email_text|default('') }}</textarea>
-
-                <div class="scanner-meta">
-                    <span>Paste the email text you want to analyze.</span>
-                    <span id="charCount">0 / 15000</span>
-                </div>
-
-                <button type="submit" class="btn primary scanner-submit">
-                    🛡️ Analyze Email
-                </button>
-
-            </form>
-
-        </div>
-
-        <!-- INFORMATION PANEL -->
-        <div class="panel scanner-info">
-
-            <span class="eyebrow">HOW IT WORKS</span>
-            <h2>Smart Email Protection</h2>
-
-            <div class="scanner-step">
-                <span>01</span>
-                <div>
-                    <h3>Submit Message</h3>
-                    <p class="muted">
-                        Enter the email content into the scanner.
-                    </p>
-                </div>
-            </div>
-
-            <div class="scanner-step">
-                <span>02</span>
-                <div>
-                    <h3>AI Processing</h3>
-                    <p class="muted">
-                        The trained model analyzes text patterns.
-                    </p>
-                </div>
-            </div>
-
-            <div class="scanner-step">
-                <span>03</span>
-                <div>
-                    <h3>View Prediction</h3>
-                    <p class="muted">
-                        Check the predicted classification and security warnings.
-                    </p>
-                </div>
-            </div>
-
-            <div class="notice scanner-notice">
-                <strong>Security Reminder</strong>
-                <p>
-                    Never paste passwords, banking information,
-                    personal details or other sensitive information.
-                </p>
-            </div>
-
-        </div>
-
-    </div>
-
-    <!-- RESULT SECTION -->
-    {% if result %}
-
-    {% set result_lower = result|string|lower %}
-
-    <div class="panel result-panel">
-
-        {% if result_lower == 'spam' %}
-
-            <div class="result-icon spam-result">⚠️</div>
-            <span class="eyebrow">ANALYSIS COMPLETE</span>
-            <h2 class="red">Spam Email Detected</h2>
-
-            <p class="muted">
-                The machine learning model classified this message as spam.
-                Treat it with caution.
-            </p>
-
-        {% elif result_lower == 'ham' %}
-
-            <div class="result-icon safe-result">✅</div>
-            <span class="eyebrow">ANALYSIS COMPLETE</span>
-            <h2 class="green">Legitimate Email Prediction</h2>
-
-            <p class="muted">
-                The model classified this message as legitimate.
-                Always verify unexpected requests and links.
-            </p>
-
-        {% else %}
-
-            <div class="result-icon">🔍</div>
-            <span class="eyebrow">ANALYSIS COMPLETE</span>
-            <h2>{{ result }}</h2>
-
-        {% endif %}
-
-        {% if confidence is defined and confidence is not none %}
-            <div class="confidence-section">
-                <div class="confidence-heading">
-                    <span>Model Confidence</span>
-                    <strong>{{ confidence }}%</strong>
-                </div>
-
-                <div class="confidence-track">
-                    <div class="confidence-fill"
-                         style="width:{{ confidence }}%">
-                    </div>
-                </div>
-            </div>
-        {% endif %}
-
-        {% if warnings is defined and warnings %}
-            <div class="warning-list">
-                <h3>Security Warnings</h3>
-                {% for warning in warnings %}
-                    <p>⚠️ {{ warning }}</p>
-                {% endfor %}
-            </div>
-        {% endif %}
-
-        <a href="{{ url_for('detect') }}" class="btn ghost">
-            Scan Another Email
-        </a>
-
-    </div>
-
-    {% endif %}
-
 </section>
 
-<script>
-document.addEventListener("DOMContentLoaded", function () {
+<section class="panel scanner-panel">
+    <p class="eyebrow">NEW ANALYSIS</p>
+    <h2>Enter Email Content</h2>
+    <p class="muted">Paste the complete email message below.</p>
 
-    const textarea = document.getElementById("email_text");
-    const counter = document.getElementById("charCount");
+    <form method="POST" action="{{ url_for('detect') }}">
 
-    if (textarea && counter) {
+        <label for="email_text"><strong>📨 Email Message</strong></label>
 
-        function updateCount() {
-            counter.textContent =
-                textarea.value.length + " / 15000";
-        }
+        <textarea
+            id="email_text"
+            name="email_text"
+            rows="10"
+            maxlength="15000"
+            placeholder="Paste your email message here..."
+            required
+            style="width:100%; min-height:220px; display:block; margin:15px 0; padding:18px; background:#111827; color:#ffffff; border:2px solid #6366f1; border-radius:12px; font-size:16px; resize:vertical;"
+        >{{ email_text|default('') }}</textarea>
 
-        textarea.addEventListener("input", updateCount);
-        updateCount();
+        <p id="char-count" class="muted">0 / 15000 characters</p>
 
-    }
+        <button type="submit" class="btn primary">
+            🛡️ Analyze Email
+        </button>
 
-});
-</script>
+    </form>
+</section>
+
+{% if result %}
+<section class="panel" style="margin-top:25px;">
+    <h2>Analysis Result</h2>
+    <h3>{{ result|upper }}</h3>
+    {% if confidence is defined %}
+        <p>Confidence: {{ confidence }}%</p>
+    {% endif %}
+    {% if warnings %}
+        <h3>Security Warnings</h3>
+        {% for warning in warnings %}
+            <p>{{ warning }}</p>
+        {% endfor %}
+    {% endif %}
+</section>
+{% endif %}
 
 {% endblock %}

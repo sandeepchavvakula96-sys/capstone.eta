@@ -53,23 +53,33 @@ VECTORIZER_PATH = os.path.join(MODEL_DIR, "vectorizer.joblib")
 
 app = Flask(__name__)
 
-app.config["SECRET_KEY"] = os.environ.get(
-    "SECRET_KEY",
-    "mailguard-local-development-secret-change-me"
+SECRET_KEY = os.environ.get("SECRET_KEY")
+
+if not SECRET_KEY:
+    raise RuntimeError(
+        "SECRET_KEY is missing. Configure it in Render Environment."
+    )
+
+app.config.update(
+    SECRET_KEY=SECRET_KEY,
+
+    SESSION_COOKIE_NAME="mailguard_session",
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SECURE=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+    SESSION_COOKIE_PATH="/",
+
+    PERMANENT_SESSION_LIFETIME=3600,
+
+    MAX_CONTENT_LENGTH=2 * 1024 * 1024,
+
+    WTF_CSRF_ENABLED=True,
+    WTF_CSRF_TIME_LIMIT=3600,
+    WTF_CSRF_CHECK_DEFAULT=True
 )
 
-app.config["SESSION_COOKIE_HTTPONLY"] = True
-app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
-app.config["SESSION_COOKIE_SECURE"] = bool(
-    os.environ.get("RENDER")
-)
-
-app.config["MAX_CONTENT_LENGTH"] = 2 * 1024 * 1024
-
-app.config["WTF_CSRF_ENABLED"] = True
-app.config["WTF_CSRF_TIME_LIMIT"] = 3600
-
-csrf = CSRFProtect(app)
+csrf = CSRFProtect()
+csrf.init_app(app)
 
 login_manager = LoginManager()
 login_manager.init_app(app)

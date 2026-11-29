@@ -1,20 +1,18 @@
 
 import os
+import sys
 import pandas as pd
 import joblib
 
-from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.model_selection import train_test_split
+from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.naive_bayes import MultinomialNB
-from sklearn.metrics import (
-    accuracy_score,
-    classification_report,
-    confusion_matrix
-)
+from sklearn.metrics import accuracy_score, classification_report
 
-# ==========================================
-# MAILGUARD AI - PROJECT PATHS
-# ==========================================
+
+# ----------------------------------
+# PROJECT PATHS
+# ----------------------------------
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -25,202 +23,142 @@ MODEL_PATH = os.path.join(MODEL_DIR, "spam_model.joblib")
 VECTORIZER_PATH = os.path.join(MODEL_DIR, "vectorizer.joblib")
 
 
-# ==========================================
+# ----------------------------------
 # LOAD DATASET
-# ==========================================
+# ----------------------------------
 
 def load_dataset():
 
-    if not os.path.exists(DATA_PATH):
+    if not os.path.isfile(DATA_PATH):
         raise FileNotFoundError(
-            f"Dataset not found: {DATA_PATH}"
+            "ERROR: dataset/spam.csv not found. "
+            "Place spam.csv inside the dataset folder."
         )
 
-    try:
-        df = pd.read_csv(DATA_PATH, encoding="utf-8")
-    except UnicodeDecodeError:
-        df = pd.read_csv(DATA_PATH, encoding="latin-1")
+    df = pd.read_csv(DATA_PATH)
 
     required_columns = {"label", "text"}
 
     if not required_columns.issubset(df.columns):
         raise ValueError(
-            "spam.csv must contain these columns: label, text"
+            "CSV must contain exactly the required columns: label and text."
         )
 
     df = df[["label", "text"]].copy()
 
-    df.dropna(inplace=True)
+    df = df.dropna()
 
     df["label"] = (
-        df["label"]
-        .astype(str)
-        .str.lower()
-        .str.strip()
+        df["label"].astype(str).str.strip().str.lower()
     )
 
     df["text"] = (
-        df["text"]
-        .astype(str)
-        .str.strip()
+        df["text"].astype(str).str.strip()
     )
 
     df = df[df["label"].isin(["spam", "ham"])]
-
     df = df[df["text"] != ""]
 
-    df.drop_duplicates(inplace=True)
+    df = df.drop_duplicates(subset=["text", "label"])
 
-    if len(df) < 10:
+    if df.empty:
+        raise ValueError("Dataset contains no valid records.")
+
+    if df["label"].nunique() != 2:
+        raise ValueError("Dataset must contain both spam and ham labels.")
+
+    counts = df["label"].value_counts()
+
+    if counts.min() < 2:
         raise ValueError(
-            "Dataset must contain at least 10 valid records."
+            "Dataset needs at least 2 examples for spam and ham."
         )
 
-    class_counts = df["label"].value_counts()
-
-    if "spam" not in class_counts or "ham" not in class_counts:
-        raise ValueError(
-            "Dataset must contain both spam and ham records."
-        )
-
-    if class_counts["spam"] < 2 or class_counts["ham"] < 2:
-        raise ValueError(
-            "At least 2 records are required for each category."
-        )
+    print("\nDataset loaded successfully.")
+    print("Total records:", len(df))
+    print("\nLabel distribution:")
+    print(counts)
 
     return df
 
 
-# ==========================================
-# TRAIN MACHINE LEARNING MODEL
-# ==========================================
+# ----------------------------------
+# TRAIN MODEL
+# ----------------------------------
 
-def train():
+def train_model():
 
-    print("\n======================================")
-    print("       MAILGUARD AI TRAINING")
-    print("======================================")
-
-    # Load dataset
     df = load_dataset()
 
-    print("\nDataset loaded successfully!")
-
-    print("Total records:", len(df))
-    print("Spam records:", (df["label"] == "spam").sum())
-    print("Ham records:", (df["label"] == "ham").sum())
-
-    # Separate input and output
     X = df["text"]
     y = df["label"]
 
-    # Split dataset
     X_train, X_test, y_train, y_test = train_test_split(
         X,
         y,
-        test_size=0.20,
+        test_size=0.2,
         random_state=42,
         stratify=y
     )
 
-    print("\nTraining records:", len(X_train))
-    print("Testing records:", len(X_test))
-
-    # Convert text into numerical features
     vectorizer = TfidfVectorizer(
-        lowercase=True,
-        stop_words="english",
         ngram_range=(1, 2),
         max_features=10000,
         sublinear_tf=True
     )
 
-    try:
-        X_train_vectorized = vectorizer.fit_transform(X_train)
-        X_test_vectorized = vectorizer.transform(X_test)
+    X_train_vec = vectorizer.fit_transform(X_train)
+    X_test_vec = vectorizer.transform(X_test)
 
-    except ValueError as error:
-        raise ValueError(
-            f"Unable to process dataset text: {error}"
-        )
-
-    # Train model
     model = MultinomialNB(alpha=0.35)
 
-    model.fit(
-        X_train_vectorized,
-        y_train
-    )
+    model.fit(X_train_vec, y_train)
 
-    print("\nModel training completed!")
+    predictions = model.predict(X_test_vec)
 
-    # ======================================
-    # MODEL EVALUATION
-    # ======================================
+    accuracy = accuracy_score(y_test, predictions) * 100
 
-    predictions = model.predict(X_test_vectorized)
+    print("\n--------------------------------")
+    print("MAILGUARD AI MODEL RESULTS")
+    print("--------------------------------")
 
-    accuracy = accuracy_score(
-        y_test,
-        predictions
-    )
-
-    print("\n======================================")
-    print("           MODEL RESULTS")
-    print("======================================")
-
-    print(
-        "\nModel Accuracy:",
-        round(accuracy * 100, 2),
-        "%"
-    )
+    print("Accuracy:", round(accuracy, 2), "%")
 
     print("\nClassification Report:")
-
     print(
         classification_report(
             y_test,
             predictions,
-            labels=["ham", "spam"],
             zero_division=0
         )
     )
 
-    print("\nConfusion Matrix:")
-
-    print(
-        confusion_matrix(
-            y_test,
-            predictions,
-            labels=["ham", "spam"]
-        )
-    )
-
-    # ======================================
-    # SAVE MODEL AND VECTORIZER
-    # ======================================
+    # ----------------------------------
+    # SAVE MODEL
+    # ----------------------------------
 
     os.makedirs(MODEL_DIR, exist_ok=True)
 
     joblib.dump(model, MODEL_PATH)
     joblib.dump(vectorizer, VECTORIZER_PATH)
 
-    print("\n======================================")
-    print("       MODEL SAVED SUCCESSFULLY")
-    print("======================================")
+    print("\n--------------------------------")
+    print("MODEL TRAINING COMPLETED")
+    print("--------------------------------")
 
-    print("\nModel file:")
-    print(MODEL_PATH)
-
-    print("\nVectorizer file:")
-    print(VECTORIZER_PATH)
-
-    print("\nTraining completed successfully!")
+    print("Model saved:", MODEL_PATH)
+    print("Vectorizer saved:", VECTORIZER_PATH)
 
 
-# ==========================================
-# RUN TRAINING
-# ==========================================
+# ----------------------------------
+# MAIN
+# ----------------------------------
 
 if __name__ == "__main__":
-    train()
+
+    try:
+        train_model()
+
+    except Exception as error:
+        print("\nTRAINING ERROR:", error)
+        sys.exit(1)

@@ -26,21 +26,21 @@
         <div class="dashboard-stat-card">
             <div class="stat-icon purple">📧</div>
             <p>Total Scans</p>
-            <h2>{{ stats["total"] or 0 }}</h2>
+            <h2>{{ total or 0 }}</h2>
             <span class="stat-description">Total emails analyzed</span>
         </div>
 
         <div class="dashboard-stat-card">
             <div class="stat-icon red">🚨</div>
             <p>Spam Detected</p>
-            <h2>{{ stats["spam"] or 0 }}</h2>
+            <h2>{{ spam or 0 }}</h2>
             <span class="stat-description">Emails predicted as spam</span>
         </div>
 
         <div class="dashboard-stat-card">
             <div class="stat-icon green">🛡️</div>
             <p>Not Classified as Spam</p>
-            <h2>{{ stats["safe"] or 0 }}</h2>
+            <h2>{{ safe or 0 }}</h2>
             <span class="stat-description">Emails not predicted as spam</span>
         </div>
 
@@ -48,6 +48,7 @@
 
     <!-- Quick Actions -->
     <section class="dashboard-actions">
+
         <div class="dashboard-section-heading">
             <div>
                 <span class="dashboard-label">QUICK ACCESS</span>
@@ -76,16 +77,17 @@
                 <span class="action-arrow">→</span>
             </a>
 
-            <a href="{{ url_for('report_pdf') }}" class="dashboard-action-card">
+            <a href="{{ url_for('history') }}" class="dashboard-action-card">
                 <div class="action-icon">📄</div>
                 <div>
-                    <h3>PDF Report</h3>
-                    <p>Download your email security report.</p>
+                    <h3>PDF Reports</h3>
+                    <p>Open your scan history to download individual PDF reports.</p>
                 </div>
                 <span class="action-arrow">→</span>
             </a>
 
         </div>
+
     </section>
 
     <!-- Recent Scans -->
@@ -105,7 +107,7 @@
 
         <div class="dashboard-table-wrapper">
 
-            {% if rows %}
+            {% if scans %}
 
             <table class="dashboard-table">
 
@@ -114,40 +116,33 @@
                         <th>Sender</th>
                         <th>Subject</th>
                         <th>Category</th>
-                        <th>Risk Level</th>
                         <th>Confidence</th>
                         <th>Date</th>
+                        <th>Report</th>
                     </tr>
                 </thead>
 
                 <tbody>
 
-                    {% for scan in rows %}
+                    {% for scan in scans %}
 
                     <tr>
+
                         <td class="sender-cell">
                             <span class="sender-icon">✉</span>
                             {{ scan["sender_email"] or "Not provided" }}
                         </td>
 
-                        <td>{{ scan["subject"] or "No subject" }}</td>
-
                         <td>
-                            <span class="category-text">
-                                {{ scan["category"] or scan["prediction"]|upper }}
-                            </span>
+                            {{ scan["subject"] or "No subject" }}
                         </td>
 
                         <td>
-                            {% set risk = (scan["risk_level"] or "Unknown")|lower %}
-
-                            <span class="risk-badge
-                                {% if risk == 'high' %}risk-high
-                                {% elif risk == 'medium' %}risk-medium
-                                {% elif risk == 'low' %}risk-low
-                                {% else %}risk-unknown{% endif %}">
-                                {{ scan["risk_level"] or "Unknown" }}
-                            </span>
+                            {% if scan["category"] == "Spam" %}
+                                <span class="risk-badge risk-high">Spam</span>
+                            {% else %}
+                                <span class="risk-badge risk-low">Ham</span>
+                            {% endif %}
                         </td>
 
                         <td>
@@ -155,8 +150,18 @@
                         </td>
 
                         <td class="date-cell">
-                            {{ scan["created_at"][:16] if scan["created_at"] else "N/A" }}
+                            {{ scan["scanned_at"][:16] if scan["scanned_at"] else "N/A" }}
                         </td>
+
+                        <td>
+                            <a
+                                href="{{ url_for('report_pdf', scan_id=scan['id']) }}"
+                                class="history-link"
+                            >
+                                Download PDF
+                            </a>
+                        </td>
+
                     </tr>
 
                     {% endfor %}
@@ -171,6 +176,7 @@
                 <div class="empty-icon">📭</div>
                 <h3>No Email Scans Yet</h3>
                 <p>Your email security activity will appear here after your first scan.</p>
+
                 <a href="{{ url_for('detect') }}" class="dashboard-main-btn">
                     Start Your First Scan →
                 </a>
@@ -557,6 +563,7 @@
 /* Responsive */
 
 @media(max-width: 900px) {
+
     .dashboard-stats,
     .dashboard-action-grid {
         grid-template-columns: repeat(2,minmax(0,1fr));
@@ -569,6 +576,7 @@
 }
 
 @media(max-width: 600px) {
+
     .dashboard-welcome {
         padding: 28px 22px;
     }

@@ -160,7 +160,6 @@
 </style>
 
 <section class="error-page">
-
     <div class="error-card">
 
         <div class="error-icon">⚠️</div>
@@ -174,7 +173,7 @@
         <div class="error-divider"></div>
 
         <p class="muted">
-            {{ error_message|default('We could not complete your request. Please try again.') }}
+            {{ error_message|default(error|default('We could not complete your request. Please try again.')) }}
         </p>
 
         <div class="error-actions">
@@ -204,7 +203,6 @@
         </p>
 
     </div>
-
 </section>
 
 {% endblock %}

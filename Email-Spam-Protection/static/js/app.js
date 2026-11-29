@@ -1,47 +1,26 @@
-
 document.addEventListener("DOMContentLoaded", function () {
 
-    // Mobile navigation
-    const menuToggle = document.getElementById("menuToggle");
-    const navLinks = document.getElementById("navLinks");
-
-    if (menuToggle && navLinks) {
-        menuToggle.addEventListener("click", function () {
-            const isOpen = navLinks.classList.toggle("active");
-            menuToggle.setAttribute("aria-expanded", String(isOpen));
-        });
-    }
-
-    // Close flash messages
-    document.querySelectorAll(".flash-close").forEach(button => {
+    // Button click effect
+    document.querySelectorAll("button, .btn").forEach(function (button) {
         button.addEventListener("click", function () {
-            const message = this.closest(".flash-message");
+            button.style.transform = "scale(0.96)";
 
-            if (message) {
-                message.style.opacity = "0";
-                message.style.transform = "translateY(-10px)";
-
-                setTimeout(() => message.remove(), 250);
-            }
+            setTimeout(function () {
+                button.style.transform = "";
+            }, 150);
         });
     });
 
-    // Reveal animation
-    const cards = document.querySelectorAll(
-        ".card, .panel, .stat, .feature, .result-card"
-    );
+    // Automatically remove flash messages
+    document.querySelectorAll(".flash-message").forEach(function (message) {
+        setTimeout(function () {
+            message.style.opacity = "0";
+            message.style.transition = "opacity 0.5s";
 
-    if ("IntersectionObserver" in window) {
-        const observer = new IntersectionObserver(entries => {
-            entries.forEach(entry => {
-                if (entry.isIntersecting) {
-                    entry.target.classList.add("visible");
-                    observer.unobserve(entry.target);
-                }
-            });
-        }, { threshold: 0.1 });
-
-        cards.forEach(card => observer.observe(card));
-    }
+            setTimeout(function () {
+                message.remove();
+            }, 500);
+        }, 5000);
+    });
 
 });

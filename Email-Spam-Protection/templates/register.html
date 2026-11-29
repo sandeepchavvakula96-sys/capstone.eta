@@ -1,807 +1,151 @@
-
+```html
 {% extends "base.html" %}
 
 {% block title %}Create Account | MailGuard AI{% endblock %}
 
 {% block content %}
 
-<section class="register-page">
+<div class="auth-wrap">
+    <div class="auth-card">
 
-    <div class="register-glow glow-one"></div>
-    <div class="register-glow glow-two"></div>
-    <div class="register-grid"></div>
-
-    <div class="register-wrapper">
-
-        <!-- Left Information Panel -->
-        <div class="register-info">
-
-            <div class="register-brand">
-                <div class="brand-shield">🛡️</div>
-                <div>
-                    <h2>MAILGUARD <span>AI</span></h2>
-                    <p>ADVANCED EMAIL PROTECTION</p>
-                </div>
-            </div>
-
-            <div class="register-info-content">
-
-                <span class="info-label">JOIN THE SECURITY PLATFORM</span>
-
-                <h1>Your Inbox.<br>
-                    <span>Your Security.</span>
-                </h1>
-
-                <p>
-                    Create your account and access intelligent email
-                    analysis, suspicious link detection and security reports.
-                </p>
-
-                <div class="register-benefits">
-
-                    <div class="benefit-item">
-                        <span>✓</span>
-                        <div>
-                            <strong>Personal Dashboard</strong>
-                            <small>Track your email security activity</small>
-                        </div>
-                    </div>
-
-                    <div class="benefit-item">
-                        <span>✓</span>
-                        <div>
-                            <strong>Email Scanner</strong>
-                            <small>Analyze suspicious emails and links</small>
-                        </div>
-                    </div>
-
-                    <div class="benefit-item">
-                        <span>✓</span>
-                        <div>
-                            <strong>Saved History</strong>
-                            <small>Access your previous scan reports</small>
-                        </div>
-                    </div>
-
-                </div>
-
-            </div>
-
-            <div class="register-footer">
-                <span class="online-dot"></span>
-                Smart Email Security Platform
-            </div>
-
+        <div class="auth-heading">
+            <span class="eyebrow">🛡️ MAILGUARD AI SECURITY</span>
+            <h1>Create Your Account</h1>
+            <p>Join MailGuard AI and protect yourself from suspicious emails.</p>
         </div>
 
-        <!-- Registration Card -->
-        <div class="register-card">
+        <form method="POST"
+              action="{{ url_for('register') }}"
+              class="register-form"
+              id="registerForm">
 
-            <div class="mobile-register-brand">
-                <div>🛡️</div>
-                <h2>MAILGUARD <span>AI</span></h2>
+            <!-- CSRF Protection -->
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+            <!-- Username -->
+            <div class="form-group">
+                <label for="username">Username</label>
+
+                <input
+                    type="text"
+                    id="username"
+                    name="username"
+                    placeholder="Enter your username"
+                    minlength="3"
+                    required
+                    autocomplete="username">
             </div>
 
-            <div class="register-heading">
-                <span class="register-tag">GET STARTED TODAY</span>
-                <h1>Create Account</h1>
-                <p>Fill in your details to create your account.</p>
+            <!-- Email -->
+            <div class="form-group">
+                <label for="email">Email Address</label>
+
+                <input
+                    type="email"
+                    id="email"
+                    name="email"
+                    placeholder="Enter your email address"
+                    required
+                    autocomplete="email">
             </div>
 
-            <!-- Flash Messages -->
-            {% with messages = get_flashed_messages(with_categories=true) %}
-                {% if messages %}
-                    {% for category, message in messages %}
-                        <div class="register-message">
-                            {{ message }}
-                        </div>
-                    {% endfor %}
-                {% endif %}
-            {% endwith %}
+            <!-- Password -->
+            <div class="form-group">
+                <label for="password">Password</label>
 
-            <form method="POST" class="register-form" id="registerForm">
+                <div class="password-field">
+                    <input
+                        type="password"
+                        id="password"
+                        name="password"
+                        placeholder="Create a password"
+                        minlength="8"
+                        required
+                        autocomplete="new-password">
 
-                <!-- Username -->
-                <div class="register-group">
-
-                    <label for="username">Username</label>
-
-                    <div class="register-input">
-                        <span>👤</span>
-
-                        <input
-                            type="text"
-                            id="username"
-                            name="username"
-                            placeholder="Choose a username"
-                            autocomplete="username"
-                            minlength="3"
-                            required
-                        >
-                    </div>
-
+                    <button
+                        type="button"
+                        class="password-toggle"
+                        onclick="togglePassword('password', this)">
+                        Show
+                    </button>
                 </div>
 
-                <!-- Email -->
-                <div class="register-group">
-
-                    <label for="email">Email Address</label>
-
-                    <div class="register-input">
-                        <span>✉️</span>
-
-                        <input
-                            type="email"
-                            id="email"
-                            name="email"
-                            placeholder="Enter your email address"
-                            autocomplete="email"
-                            required
-                        >
-                    </div>
-
-                </div>
-
-                <!-- Password -->
-                <div class="register-group">
-
-                    <label for="password">Password</label>
-
-                    <div class="register-input">
-                        <span>🔒</span>
-
-                        <input
-                            type="password"
-                            id="password"
-                            name="password"
-                            placeholder="Create a strong password"
-                            autocomplete="new-password"
-                            minlength="8"
-                            required
-                        >
-
-                        <button
-                            type="button"
-                            class="register-toggle"
-                            data-target="password"
-                        >Show</button>
-                    </div>
-
-                    <div class="password-strength">
-                        <div class="strength-track">
-                            <div id="strengthBar"></div>
-                        </div>
-                        <small id="strengthText">Minimum 8 characters</small>
-                    </div>
-
-                </div>
-
-                <!-- Confirm Password -->
-                <div class="register-group">
-
-                    <label for="confirm_password">Confirm Password</label>
-
-                    <div class="register-input">
-                        <span>🔐</span>
-
-                        <input
-                            type="password"
-                            id="confirm_password"
-                            name="confirm_password"
-                            placeholder="Re-enter your password"
-                            autocomplete="new-password"
-                            minlength="8"
-                            required
-                        >
-
-                        <button
-                            type="button"
-                            class="register-toggle"
-                            data-target="confirm_password"
-                        >Show</button>
-                    </div>
-
-                    <small id="passwordMatch" class="password-match"></small>
-
-                </div>
-
-                <!-- Submit -->
-                <button type="submit" class="register-submit">
-                    <span>Create My Account</span>
-                    <span>→</span>
-                </button>
-
-            </form>
-
-            <div class="register-separator">
-                <span>ALREADY REGISTERED?</span>
+                <small>Use at least 8 characters.</small>
             </div>
 
-            <a href="{{ url_for('login') }}" class="register-login-link">
-                Sign In to Your Account <span>↗</span>
-            </a>
+            <!-- Confirm Password -->
+            <div class="form-group">
+                <label for="confirm_password">Confirm Password</label>
 
-            <div class="register-security">
-                <span>🔐</span>
-                <p>Your account information is handled securely.</p>
+                <div class="password-field">
+                    <input
+                        type="password"
+                        id="confirm_password"
+                        name="confirm_password"
+                        placeholder="Confirm your password"
+                        minlength="8"
+                        required
+                        autocomplete="new-password">
+
+                    <button
+                        type="button"
+                        class="password-toggle"
+                        onclick="togglePassword('confirm_password', this)">
+                        Show
+                    </button>
+                </div>
+
+                <small id="passwordMatch"></small>
             </div>
 
+            <!-- Submit -->
+            <button type="submit" class="btn btn-primary auth-submit">
+                Create My Account
+            </button>
+
+        </form>
+
+        <div class="auth-footer">
+            <p>
+                Already have an account?
+                <a href="{{ url_for('login') }}">Sign in</a>
+            </p>
         </div>
 
     </div>
-
-</section>
-
-<style>
-
-/* Background */
-
-.register-page {
-    min-height: 780px;
-    position: relative;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    padding: 65px 25px;
-    overflow: hidden;
-    isolation: isolate;
-}
-
-.register-glow {
-    position: absolute;
-    width: 360px;
-    height: 360px;
-    border-radius: 50%;
-    filter: blur(105px);
-    opacity: .2;
-    z-index: -2;
-    pointer-events: none;
-}
-
-.glow-one {
-    top: 0;
-    left: 5%;
-    background: #6b5cff;
-}
-
-.glow-two {
-    bottom: 0;
-    right: 5%;
-    background: #168bff;
-}
-
-.register-grid {
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    opacity: .12;
-    pointer-events: none;
-    background-image:
-        linear-gradient(rgba(130,140,255,.2) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(130,140,255,.2) 1px, transparent 1px);
-    background-size: 45px 45px;
-}
-
-/* Layout */
-
-.register-wrapper {
-    width: 100%;
-    max-width: 1080px;
-    display: grid;
-    grid-template-columns: 1fr 465px;
-    align-items: center;
-    gap: 60px;
-    position: relative;
-    z-index: 1;
-}
-
-/* Information Panel */
-
-.register-info {
-    padding: 25px 0;
-}
-
-.register-brand {
-    display: flex;
-    align-items: center;
-    gap: 15px;
-    margin-bottom: 65px;
-}
-
-.brand-shield {
-    width: 55px;
-    height: 55px;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    border-radius: 16px;
-    background: rgba(110,100,255,.17);
-    border: 1px solid rgba(150,140,255,.3);
-    font-size: 27px;
-}
-
-.register-brand h2,
-.mobile-register-brand h2 {
-    color: white;
-    font-size: 20px;
-    letter-spacing: 1px;
-    margin: 0;
-}
-
-.register-brand h2 span,
-.mobile-register-brand h2 span {
-    color: #9993ff;
-}
-
-.register-brand p {
-    color: #8998b7;
-    font-size: 9px;
-    letter-spacing: 2px;
-    margin-top: 6px;
-}
-
-.info-label {
-    color: #9c9aff;
-    font-size: 10px;
-    font-weight: 800;
-    letter-spacing: 2px;
-}
-
-.register-info-content h1 {
-    color: white;
-    font-size: clamp(38px,5vw,55px);
-    line-height: 1.15;
-    letter-spacing: -2px;
-    margin: 20px 0;
-}
-
-.register-info-content h1 span {
-    background: linear-gradient(90deg,#9992ff,#4eafff);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-}
-
-.register-info-content > p {
-    color: #a5b2cc;
-    font-size: 14px;
-    line-height: 1.9;
-    max-width: 440px;
-    margin-bottom: 35px;
-}
-
-/* Benefits */
-
-.register-benefits {
-    display: grid;
-    gap: 17px;
-}
-
-.benefit-item {
-    display: flex;
-    align-items: center;
-    gap: 15px;
-    padding: 14px;
-    border-radius: 13px;
-    background: rgba(255,255,255,.035);
-    border: 1px solid rgba(255,255,255,.07);
-    transition: .3s;
-}
-
-.benefit-item:hover {
-    transform: translateX(7px);
-    background: rgba(110,100,255,.1);
-}
-
-.benefit-item > span {
-    width: 35px;
-    height: 35px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 10px;
-    color: #63e3ae;
-    background: rgba(65,220,155,.12);
-    font-weight: 900;
-}
-
-.benefit-item strong {
-    display: block;
-    color: white;
-    font-size: 13px;
-    margin-bottom: 5px;
-}
-
-.benefit-item small {
-    color: #8e9bb5;
-    font-size: 11px;
-}
-
-/* Footer */
-
-.register-footer {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-top: 40px;
-    color: #8e9bb5;
-    font-size: 11px;
-}
-
-.online-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: #43dba0;
-    box-shadow: 0 0 12px #43dba0;
-}
-
-/* Registration Card */
-
-.register-card {
-    padding: 38px 34px;
-    border-radius: 23px;
-    background: rgba(19,29,53,.93);
-    border: 1px solid rgba(255,255,255,.12);
-    box-shadow: 0 25px 80px rgba(0,0,0,.3);
-    backdrop-filter: blur(20px);
-    animation: registerAppear .7s ease;
-}
-
-@keyframes registerAppear {
-    from {
-        opacity: 0;
-        transform: translateY(25px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
-.mobile-register-brand {
-    display: none;
-}
-
-.register-tag {
-    color: #9998ff;
-    font-size: 10px;
-    font-weight: 800;
-    letter-spacing: 2px;
-}
-
-.register-heading h1 {
-    color: white;
-    font-size: 32px;
-    margin: 12px 0;
-}
-
-.register-heading p {
-    color: #9ba9c3;
-    font-size: 12px;
-    margin-bottom: 27px;
-}
-
-/* Form */
-
-.register-form {
-    display: grid;
-    gap: 19px;
-}
-
-.register-group label {
-    display: block;
-    color: #d9e2f4;
-    font-size: 12px;
-    font-weight: 700;
-    margin-bottom: 9px;
-}
-
-.register-input {
-    height: 50px;
-    display: flex;
-    align-items: center;
-    gap: 11px;
-    padding: 0 14px;
-    border-radius: 10px;
-    background: #0d172d;
-    border: 1px solid rgba(255,255,255,.1);
-    transition: .3s;
-}
-
-.register-input:focus-within {
-    border-color: #8580ff;
-    box-shadow: 0 0 0 3px rgba(110,100,255,.13);
-}
-
-.register-input > span {
-    font-size: 15px;
-}
-
-.register-input input {
-    width: 100%;
-    min-width: 0;
-    height: 100%;
-    border: none;
-    outline: none;
-    background: transparent;
-    color: white;
-    font-size: 12px;
-}
-
-.register-input input::placeholder {
-    color: #64728e;
-}
-
-.register-toggle {
-    border: none;
-    background: transparent;
-    color: #aaa7ff;
-    font-size: 10px;
-    font-weight: 800;
-    cursor: pointer;
-}
-
-/* Password Strength */
-
-.password-strength {
-    margin-top: 9px;
-}
-
-.strength-track {
-    width: 100%;
-    height: 4px;
-    border-radius: 10px;
-    background: #26334c;
-    overflow: hidden;
-}
-
-#strengthBar {
-    width: 0;
-    height: 100%;
-    border-radius: 10px;
-    transition: width .3s ease;
-}
-
-#strengthText {
-    display: block;
-    margin-top: 6px;
-    color: #8998b7;
-    font-size: 10px;
-}
-
-.password-match {
-    display: block;
-    margin-top: 7px;
-    font-size: 10px;
-    color: #8998b7;
-}
-
-/* Submit Button */
-
-.register-submit {
-    min-height: 52px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0 18px;
-    margin-top: 5px;
-    border: none;
-    border-radius: 11px;
-    background: linear-gradient(110deg,#6559f5,#398dff);
-    color: white;
-    font-size: 13px;
-    font-weight: 800;
-    cursor: pointer;
-    transition: .3s;
-    box-shadow: 0 8px 25px rgba(85,90,255,.2);
-}
-
-.register-submit:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 12px 30px rgba(85,90,255,.35);
-}
-
-.register-submit span:last-child {
-    font-size: 20px;
-}
-
-/* Login Link */
-
-.register-separator {
-    display: flex;
-    align-items: center;
-    gap: 15px;
-    margin: 25px 0 18px;
-}
-
-.register-separator::before,
-.register-separator::after {
-    content: "";
-    height: 1px;
-    flex: 1;
-    background: rgba(255,255,255,.1);
-}
-
-.register-separator span {
-    color: #8290aa;
-    font-size: 9px;
-    font-weight: 800;
-    letter-spacing: 1px;
-}
-
-.register-login-link {
-    min-height: 48px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 9px;
-    border: 1px solid rgba(145,140,255,.35);
-    border-radius: 10px;
-    color: #b6b4ff;
-    background: rgba(110,100,255,.07);
-    font-size: 12px;
-    font-weight: 800;
-    text-decoration: none;
-    transition: .3s;
-}
-
-.register-login-link:hover {
-    background: rgba(110,100,255,.17);
-}
-
-/* Security */
-
-.register-security {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 9px;
-    margin-top: 23px;
-    padding-top: 18px;
-    border-top: 1px solid rgba(255,255,255,.08);
-}
-
-.register-security p {
-    color: #8391aa;
-    font-size: 10px;
-    margin: 0;
-}
-
-/* Messages */
-
-.register-message {
-    padding: 12px;
-    margin-bottom: 16px;
-    border-radius: 9px;
-    background: rgba(255,90,110,.1);
-    border: 1px solid rgba(255,90,110,.25);
-    color: #ffabb7;
-    font-size: 12px;
-}
-
-/* Responsive */
-
-@media(max-width: 900px) {
-
-    .register-wrapper {
-        max-width: 490px;
-        grid-template-columns: 1fr;
-    }
-
-    .register-info {
-        display: none;
-    }
-
-    .mobile-register-brand {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        margin-bottom: 30px;
-    }
-
-    .mobile-register-brand > div {
-        width: 43px;
-        height: 43px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        border-radius: 12px;
-        background: rgba(110,100,255,.15);
-        font-size: 22px;
-    }
-}
-
-@media(max-width: 480px) {
-
-    .register-page {
-        padding: 35px 15px;
-    }
-
-    .register-card {
-        padding: 27px 19px;
-        border-radius: 17px;
-    }
-
-    .register-heading h1 {
-        font-size: 28px;
-    }
-}
-
-@media(prefers-reduced-motion: reduce) {
-    .register-card {
-        animation: none;
-    }
-
-    .benefit-item,
-    .register-submit {
-        transition: none;
-    }
-}
-
-</style>
+</div>
 
 <script>
+
+// Show / Hide Password
+function togglePassword(fieldId, button) {
+    const field = document.getElementById(fieldId);
+
+    if (!field) return;
+
+    if (field.type === "password") {
+        field.type = "text";
+        button.textContent = "Hide";
+    } else {
+        field.type = "password";
+        button.textContent = "Show";
+    }
+}
+
+// Registration Form Validation
 document.addEventListener("DOMContentLoaded", function () {
 
+    const registerForm = document.getElementById("registerForm");
     const password = document.getElementById("password");
     const confirmPassword = document.getElementById("confirm_password");
-    const strengthBar = document.getElementById("strengthBar");
-    const strengthText = document.getElementById("strengthText");
     const passwordMatch = document.getElementById("passwordMatch");
-    const form = document.getElementById("registerForm");
 
-    // Show and hide password
-    document.querySelectorAll(".register-toggle").forEach(function(button) {
+    if (!registerForm || !password || !confirmPassword) return;
 
-        button.addEventListener("click", function() {
-
-            const target = document.getElementById(
-                button.dataset.target
-            );
-
-            if (!target) return;
-
-            const hidden = target.type === "password";
-
-            target.type = hidden ? "text" : "password";
-            button.textContent = hidden ? "Hide" : "Show";
-
-        });
-
-    });
-
-    // Password strength indicator
-    function checkStrength() {
-
-        const value = password.value;
-        let score = 0;
-
-        if (value.length >= 8) score++;
-        if (/[A-Z]/.test(value)) score++;
-        if (/[0-9]/.test(value)) score++;
-        if (/[^A-Za-z0-9]/.test(value)) score++;
-
-        const levels = [
-            {width: "0%", text: "Minimum 8 characters", color: "#64728e"},
-            {width: "25%", text: "Weak password", color: "#ff6b7a"},
-            {width: "50%", text: "Fair password", color: "#ffbd66"},
-            {width: "75%", text: "Good password", color: "#73baff"},
-            {width: "100%", text: "Strong password", color: "#43dba0"}
-        ];
-
-        const level = levels[score];
-
-        strengthBar.style.width = level.width;
-        strengthBar.style.background = level.color;
-        strengthText.textContent = level.text;
-        strengthText.style.color = level.color;
-
-    }
-
-    // Confirm password check
     function checkMatch() {
-
         if (!confirmPassword.value) {
             passwordMatch.textContent = "";
             return;
@@ -814,29 +158,30 @@ document.addEventListener("DOMContentLoaded", function () {
             passwordMatch.textContent = "Passwords do not match";
             passwordMatch.style.color = "#ff8292";
         }
-
     }
 
-    password.addEventListener("input", function() {
-        checkStrength();
-        checkMatch();
-    });
-
+    password.addEventListener("input", checkMatch);
     confirmPassword.addEventListener("input", checkMatch);
 
-    // Prevent submission if passwords differ
-    form.addEventListener("submit", function(event) {
+    registerForm.addEventListener("submit", function (event) {
+
+        if (password.value.length < 8) {
+            event.preventDefault();
+            alert("Password must contain at least 8 characters.");
+            password.focus();
+            return;
+        }
 
         if (password.value !== confirmPassword.value) {
             event.preventDefault();
-            passwordMatch.textContent = "Passwords do not match";
-            passwordMatch.style.color = "#ff8292";
+            alert("Passwords do not match. Please try again.");
             confirmPassword.focus();
         }
-
     });
 
 });
+
 </script>
 
 {% endblock %}
+```

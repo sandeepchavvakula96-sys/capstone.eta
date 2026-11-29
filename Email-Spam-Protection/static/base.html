@@ -1,0 +1,141 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>{% block title %}MailGuard AI | Email Security{% endblock %}</title>
+
+    <meta name="description"
+          content="MailGuard AI - Intelligent email spam and phishing protection using machine learning and NLP.">
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+          rel="stylesheet">
+
+    <!-- Main CSS -->
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}?v=3">
+
+    {% block extra_head %}{% endblock %}
+</head>
+
+<body>
+
+    <!-- Background decoration -->
+    <div class="background-decoration decoration-one"></div>
+    <div class="background-decoration decoration-two"></div>
+
+    <!-- Navigation -->
+    <header class="site-header">
+        <nav class="navbar">
+
+            <a href="/" class="brand">
+                <span class="brand-icon">✉</span>
+                <span>MailGuard <strong>AI</strong></span>
+            </a>
+
+            <button class="menu-toggle"
+                    id="menuToggle"
+                    type="button"
+                    aria-label="Toggle navigation"
+                    aria-expanded="false">
+                ☰
+            </button>
+
+            <div class="nav-links" id="navLinks">
+
+                <a href="/" class="nav-link">Home</a>
+
+                {% if current_user.is_authenticated %}
+
+                    <a href="/dashboard" class="nav-link">Dashboard</a>
+
+                    <a href="/detect" class="nav-link">Spam Detection</a>
+
+                    <a href="/history" class="nav-link">Scan History</a>
+
+                    {% if current_user.is_authenticated and
+                          current_user.username == 'admin' %}
+                        <a href="/admin" class="nav-link">Admin</a>
+                    {% endif %}
+
+                    <a href="/logout" class="nav-button logout-button">
+                        Logout
+                    </a>
+
+                {% else %}
+
+                    <a href="/login" class="nav-link">Sign in</a>
+
+                    <a href="/register" class="nav-button">
+                        Create account
+                    </a>
+
+                {% endif %}
+
+            </div>
+        </nav>
+    </header>
+
+    <!-- Flash messages -->
+    <main class="main-wrapper">
+
+        <div class="flash-container">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="flash-message flash-{{ category }}">
+                            <span>{{ message }}</span>
+                            <button type="button"
+                                    class="flash-close"
+                                    aria-label="Close message">
+                                ×
+                            </button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+        </div>
+
+        <!-- Page content -->
+        {% block content %}{% endblock %}
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="site-footer">
+        <div class="footer-content">
+
+            <div>
+                <a href="/" class="footer-brand">
+                    ✉ MailGuard AI
+                </a>
+                <p>
+                    Intelligent email security powered by machine learning.
+                </p>
+            </div>
+
+            <div class="footer-links">
+                <a href="/">Home</a>
+                <a href="/login">Login</a>
+                <a href="/register">Register</a>
+            </div>
+
+        </div>
+
+        <div class="footer-bottom">
+            © 2026 MailGuard AI. Educational project.
+        </div>
+    </footer>
+
+    <!-- Main JavaScript -->
+    <script src="{{ url_for('static', filename='js/app.js') }}?v=3"></script>
+
+    {% block extra_scripts %}{% endblock %}
+
+</body>
+</html>

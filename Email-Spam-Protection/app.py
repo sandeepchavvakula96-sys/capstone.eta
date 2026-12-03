@@ -43,8 +43,13 @@ MODEL_DIR = os.path.join(BASE_DIR, "models")
 os.makedirs(DB_DIR, exist_ok=True)
 os.makedirs(MODEL_DIR, exist_ok=True)
 
-MODEL_PATH = os.path.join(BASE_DIR, "models", "spam_model.joblib")
-VECTORIZER_PATH = os.path.join(BASE_DIR, "models", "vectorizer.joblib")
+MODEL_PATH = os.path.join(
+    BASE_DIR, "models", "spam_model.joblib"
+)
+
+VECTORIZER_PATH = os.path.join(
+    BASE_DIR, "models", "vectorizer.joblib"
+)
 
 
 # ==================================================
@@ -91,13 +96,51 @@ login_manager.login_message_category = "error"
 # 3. SUPABASE POSTGRESQL CONNECTION
 # ==================================================
 
-DATABASE_URL = os.environ.get("DATABASE_URL")
+DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
 
 if not DATABASE_URL:
     raise RuntimeError(
-        "DATABASE_URL is missing. Add your Supabase PostgreSQL URI "
-        "in Render Environment Variables."
+        "DATABASE_URL is missing. Add your Supabase PostgreSQL "
+        "connection string in Render Environment Variables."
     )
+
+
+def validate_database_url(database_url):
+
+    parsed = urlparse(database_url)
+
+    if parsed.scheme not in ("postgresql", "postgres"):
+        raise RuntimeError(
+            "Invalid DATABASE_URL. Use a PostgreSQL connection string."
+        )
+
+    if not parsed.hostname:
+        raise RuntimeError(
+            "DATABASE_URL is missing its hostname."
+        )
+
+    if not parsed.username:
+        raise RuntimeError(
+            "DATABASE_URL is missing its username."
+        )
+
+    if not parsed.password:
+        raise RuntimeError(
+            "DATABASE_URL is missing its password."
+        )
+
+    if not parsed.path or parsed.path == "/":
+        raise RuntimeError(
+            "DATABASE_URL is missing its database name."
+        )
+
+    if parsed.port is None:
+        raise RuntimeError(
+            "DATABASE_URL is missing its port."
+        )
+
+
+validate_database_url(DATABASE_URL)
 
 
 class DatabaseConnection:
@@ -106,6 +149,7 @@ class DatabaseConnection:
         self.connection = connection
 
     def execute(self, query, params=()):
+
         cursor = self.connection.cursor(
             cursor_factory=DictCursor
         )
@@ -130,24 +174,35 @@ class DatabaseConnection:
 @contextmanager
 def get_db():
 
-    raw_connection = psycopg2.connect(
-        DATABASE_URL,
-        sslmode="require",
-        connect_timeout=15
-    )
-
-    conn = DatabaseConnection(raw_connection)
+    raw_connection = None
 
     try:
-        yield conn
-        conn.commit()
 
-    except Exception:
-        conn.rollback()
+        raw_connection = psycopg2.connect(
+            DATABASE_URL,
+            sslmode="require",
+            connect_timeout=20,
+            application_name="MailGuard_AI"
+        )
+
+        conn = DatabaseConnection(raw_connection)
+
+        try:
+            yield conn
+            conn.commit()
+
+        except Exception:
+            conn.rollback()
+            raise
+
+        finally:
+            conn.close()
+
+    except DatabaseError:
+        app.logger.exception(
+            "Supabase PostgreSQL connection or query failed."
+        )
         raise
-
-    finally:
-        conn.close()
 
 
 # ==================================================
@@ -212,13 +267,11 @@ def create_admin_if_configured():
 
     if not username or not email or not password:
 
-        app.logger.info(
-            "Admin account not configured."
-        )
-
+        app.logger.info("Admin account not configured.")
         return
 
     if len(password) < 8:
+
         app.logger.warning(
             "Admin password must contain at least 8 characters."
         )
@@ -228,7 +281,7 @@ def create_admin_if_configured():
 
         existing = conn.execute(
             """
-            SELECT id FROM users
+            SELECT id FROM public.users
             WHERE email = ? OR username = ?
             """,
             (email.lower(), username)
@@ -238,7 +291,7 @@ def create_admin_if_configured():
 
             conn.execute(
                 """
-                UPDATE users
+                UPDATE public.users
                 SET role = 'admin'
                 WHERE id = ?
                 """,
@@ -248,16 +301,14 @@ def create_admin_if_configured():
         else:
 
             conn.execute("""
-                INSERT INTO users
+                INSERT INTO public.users
                 (username, email, password_hash, role, created_at)
                 VALUES (?, ?, ?, 'admin', ?)
             """, (
                 username,
                 email.lower(),
                 generate_password_hash(password),
-                datetime.now().strftime(
-                    "%Y-%m-%d %H:%M:%S"
-                )
+                datetime.now().strftime("%Y-%m-%d %H:%M:%S")
             ))
 
     app.logger.info("Admin account is ready.")
@@ -286,7 +337,7 @@ def load_user(user_id):
         with get_db() as conn:
 
             row = conn.execute(
-                "SELECT * FROM users WHERE id = ?",
+                "SELECT * FROM public.users WHERE id = ?",
                 (user_id,)
             ).fetchone()
 
@@ -301,9 +352,7 @@ def load_user(user_id):
 
     except DatabaseError:
 
-        app.logger.exception(
-            "Could not load user."
-        )
+        app.logger.exception("Could not load user.")
 
     return None
 
@@ -618,16 +667,14 @@ def register():
             with get_db() as conn:
 
                 conn.execute("""
-                    INSERT INTO users
+                    INSERT INTO public.users
                     (username, email, password_hash, role, created_at)
                     VALUES (?, ?, ?, 'user', ?)
                 """, (
                     username,
                     email,
                     generate_password_hash(password),
-                    datetime.now().strftime(
-                        "%Y-%m-%d %H:%M:%S"
-                    )
+                    datetime.now().strftime("%Y-%m-%d %H:%M:%S")
                 ))
 
             flash(
@@ -681,7 +728,7 @@ def login():
             with get_db() as conn:
 
                 user = conn.execute("""
-                    SELECT * FROM users
+                    SELECT * FROM public.users
                     WHERE username = ? OR email = ?
                 """, (
                     identity,
@@ -757,7 +804,7 @@ def dashboard():
     with get_db() as conn:
 
         scans = conn.execute("""
-            SELECT * FROM scans
+            SELECT * FROM public.scans
             WHERE user_id = ?
             ORDER BY id DESC
         """, (current_user.id,)).fetchall()
@@ -847,7 +894,7 @@ def detect():
             with get_db() as conn:
 
                 cursor = conn.execute("""
-                    INSERT INTO scans (
+                    INSERT INTO public.scans (
                         user_id,
                         sender_email,
                         subject,
@@ -869,9 +916,7 @@ def detect():
                     analysis["result"],
                     analysis["confidence"],
                     analysis["category"],
-                    datetime.now().strftime(
-                        "%Y-%m-%d %H:%M:%S"
-                    )
+                    datetime.now().strftime("%Y-%m-%d %H:%M:%S")
                 ))
 
                 scan_id = cursor.fetchone()["id"]
@@ -918,7 +963,7 @@ def history():
     with get_db() as conn:
 
         scans = conn.execute("""
-            SELECT * FROM scans
+            SELECT * FROM public.scans
             WHERE user_id = ?
             ORDER BY id DESC
         """, (current_user.id,)).fetchall()
@@ -940,7 +985,7 @@ def report_pdf(scan_id):
     with get_db() as conn:
 
         scan = conn.execute("""
-            SELECT * FROM scans
+            SELECT * FROM public.scans
             WHERE id = ? AND user_id = ?
         """, (
             scan_id,
@@ -1020,9 +1065,7 @@ def report_pdf(scan_id):
         pdf.drawString(
             50,
             y,
-            safe_pdf_text(
-                f"{label}: {value}"
-            )
+            safe_pdf_text(f"{label}: {value}")
         )
 
         y -= 25
@@ -1106,16 +1149,16 @@ def admin():
     with get_db() as conn:
 
         total_users = conn.execute(
-            "SELECT COUNT(*) FROM users"
+            "SELECT COUNT(*) FROM public.users"
         ).fetchone()[0]
 
         total_scans = conn.execute(
-            "SELECT COUNT(*) FROM scans"
+            "SELECT COUNT(*) FROM public.scans"
         ).fetchone()[0]
 
         spam_scans = conn.execute("""
             SELECT COUNT(*)
-            FROM scans
+            FROM public.scans
             WHERE category = 'Spam'
         """).fetchone()[0]
 
@@ -1127,8 +1170,8 @@ def admin():
                 users.role,
                 users.created_at,
                 COUNT(scans.id) AS scans
-            FROM users
-            LEFT JOIN scans
+            FROM public.users AS users
+            LEFT JOIN public.scans AS scans
                 ON users.id = scans.user_id
             GROUP BY users.id
             ORDER BY users.id DESC
@@ -1145,8 +1188,8 @@ def admin():
                     ELSE 'Unknown'
                 END AS risk_level,
                 scans.scanned_at AS created_at
-            FROM scans
-            JOIN users
+            FROM public.scans AS scans
+            JOIN public.users AS users
                 ON scans.user_id = users.id
             ORDER BY scans.id DESC
             LIMIT 20
@@ -1284,7 +1327,7 @@ except Exception:
 if __name__ == "__main__":
 
     app.run(
-        host="127.0.0.1",
-        port=5000,
+        host="0.0.0.0",
+        port=int(os.environ.get("PORT", 5000)),
         debug=False
     )

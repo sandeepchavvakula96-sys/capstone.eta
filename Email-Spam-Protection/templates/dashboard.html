@@ -150,7 +150,7 @@
                         </td>
 
                         <td class="date-cell">
-                            {{ scan["scanned_at"][:16] if scan["scanned_at"] else "N/A" }}
+                            {{ scan["scanned_at"].strftime("%Y-%m-%d %H:%M") if scan["scanned_at"] else "N/A" }}
                         </td>
 
                         <td>
